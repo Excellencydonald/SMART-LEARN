@@ -7,13 +7,14 @@ import {
   GraduationCap,
   BookOpen,
   ClipboardCheck,
-  FileText,
   Layers,
+  FileText,
   Menu,
   X,
   Moon,
   Sun,
-  ArrowRight
+  ArrowRight,
+  BookMarked
 } from "lucide-react";
 
 type Theme = "light" | "dark";
@@ -22,50 +23,47 @@ const learningModules = [
   {
     title: "AI Tutor",
     description: "Learn with intelligent assistance.",
-    icon: BrainCircuit,
-    id: "tutor"
+    icon: BrainCircuit
   },
   {
     title: "Spelling Bee",
-    description: "Build your spelling and vocabulary.",
-    icon: SpellCheck,
-    id: "spelling"
+    description: "Improve your spelling and vocabulary.",
+    icon: SpellCheck
   },
   {
     title: "Study Planner",
     description: "Organise your study activities.",
-    icon: CalendarDays,
-    id: "planner"
+    icon: CalendarDays
   },
   {
     title: "Departments",
     description: "Explore classes and subjects.",
-    icon: GraduationCap,
-    id: "departments"
+    icon: GraduationCap
   },
   {
     title: "Lesson Notes",
     description: "Read and understand your lessons.",
-    icon: BookOpen,
-    id: "notes"
+    icon: BookOpen
   },
   {
     title: "Quiz & CBT",
     description: "Test your knowledge and progress.",
-    icon: ClipboardCheck,
-    id: "quiz"
+    icon: ClipboardCheck
   },
   {
     title: "Flashcards",
-    description: "Review important learning topics.",
-    icon: Layers,
-    id: "flashcards"
+    description: "Revise important learning topics.",
+    icon: Layers
   },
   {
     title: "PDF Reader",
     description: "Read your study documents.",
-    icon: FileText,
-    id: "pdf"
+    icon: FileText
+  },
+  {
+    title: "My Learning",
+    description: "Continue where you stopped.",
+    icon: BookMarked
   }
 ];
 
@@ -113,7 +111,11 @@ function App() {
             onClick={toggleTheme}
             aria-label="Toggle theme"
           >
-            {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+            {theme === "light" ? (
+              <Moon size={20} />
+            ) : (
+              <Sun size={20} />
+            )}
           </button>
 
           <button
@@ -142,10 +144,13 @@ function App() {
 
       <section className="welcome">
         <span className="eyebrow">WELCOME TO SMART LEARN</span>
+
         <h1>
           Learn at your <span>pace.</span>
         </h1>
+
         <p>Your journey to smarter learning starts here.</p>
+
         <a className="start-button" href="#dashboard">
           Start Learning <ArrowRight size={17} />
         </a>
@@ -153,21 +158,19 @@ function App() {
 
       <section className="dashboard" id="dashboard">
         <h2>Your Learning Dashboard</h2>
+
         <p className="section-description">
           Everything you need to make learning easier.
         </p>
 
         <div className="feature-grid" id="learning">
-          {learningModules.map(module => {
+          {learningModules.map((module) => {
             const Icon = module.icon;
 
             return (
-              <article
-                className="feature-card"
-                key={module.id}
-              >
+              <article className="feature-card" key={module.title}>
                 <div className="feature-icon">
-                  <Icon size={23} strokeWidth={1.9} />
+                  <Icon size={24} strokeWidth={1.9} />
                 </div>
 
                 <h3>{module.title}</h3>
@@ -178,20 +181,24 @@ function App() {
         </div>
       </section>
 
-      <section className="dashboard examination-section" id="examinations">
+      <section
+        className="dashboard examination-section"
+        id="examinations"
+      >
         <h2>Examination Centre</h2>
+
         <p className="section-description">
           Prepare for your examinations with practice and revision.
         </p>
 
         <div className="feature-grid">
-          {examinations.map(exam => (
+          {examinations.map((exam) => (
             <article className="feature-card exam-card" key={exam.title}>
               <div className="exam-logo">
                 <img
                   src={exam.logo}
                   alt={`${exam.title} logo`}
-                  onError={event => {
+                  onError={(event) => {
                     event.currentTarget.style.display = "none";
                   }}
                 />
