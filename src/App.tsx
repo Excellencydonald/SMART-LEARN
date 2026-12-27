@@ -68,12 +68,61 @@ const learningModules = [
 ];
 
 const examinations = [
-  { title: "WAEC", logo: "/logos/waec.png" },
-  { title: "NECO", logo: "/logos/neco.png" },
-  { title: "JAMB", logo: "/logos/jamb.png" },
-  { title: "NABTEB", logo: "/logos/nabteb.png" },
-  { title: "GCE", logo: "/logos/gce.png" }
+  { title: "WAEC", letter: "W", color: "#6536A5" },
+  { title: "NECO", letter: "N", color: "#16834B" },
+  { title: "JAMB", letter: "J", color: "#1765B1" },
+  { title: "NABTEB", letter: "N", color: "#B7791F" },
+  { title: "GCE", letter: "G", color: "#C04B65" }
 ];
+
+function ExamSymbol({
+  letter,
+  color
+}: {
+  letter: string;
+  color: string;
+}) {
+  return (
+    <svg
+      width="58"
+      height="58"
+      viewBox="0 0 58 58"
+      role="img"
+      aria-label={`${letter} examination symbol`}
+    >
+      <rect
+        x="2"
+        y="2"
+        width="54"
+        height="54"
+        rx="16"
+        fill={color}
+      />
+      <rect
+        x="7"
+        y="7"
+        width="44"
+        height="44"
+        rx="12"
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth="1.5"
+        opacity="0.65"
+      />
+      <text
+        x="29"
+        y="39"
+        textAnchor="middle"
+        fontSize="32"
+        fontWeight="800"
+        fontFamily="Arial, sans-serif"
+        fill="#FFFFFF"
+      >
+        {letter}
+      </text>
+    </svg>
+  );
+}
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -164,7 +213,7 @@ function App() {
         </p>
 
         <div className="feature-grid" id="learning">
-          {learningModules.map((module) => {
+          {learningModules.map(module => {
             const Icon = module.icon;
 
             return (
@@ -192,17 +241,13 @@ function App() {
         </p>
 
         <div className="feature-grid">
-          {examinations.map((exam) => (
+          {examinations.map(exam => (
             <article className="feature-card exam-card" key={exam.title}>
               <div className="exam-logo">
-                <img
-                  src={exam.logo}
-                  alt={`${exam.title} logo`}
-                  onError={(event) => {
-                    event.currentTarget.style.display = "none";
-                  }}
+                <ExamSymbol
+                  letter={exam.letter}
+                  color={exam.color}
                 />
-                <span>{exam.title}</span>
               </div>
 
               <h3>{exam.title}</h3>
