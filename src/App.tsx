@@ -68,61 +68,32 @@ const learningModules = [
 ];
 
 const examinations = [
-  { title: "WAEC", letter: "W", color: "#6536A5" },
-  { title: "NECO", letter: "N", color: "#16834B" },
-  { title: "JAMB", letter: "J", color: "#1765B1" },
-  { title: "NABTEB", letter: "N", color: "#B7791F" },
-  { title: "GCE", letter: "G", color: "#C04B65" }
+  {
+    title: "WAEC",
+    image: "/waec.png",
+    description: "Practice, revise and prepare."
+  },
+  {
+    title: "NECO",
+    image: "/neco.png",
+    description: "Practice, revise and prepare."
+  },
+  {
+    title: "JAMB",
+    image: "/jamb.png",
+    description: "Practice, revise and prepare."
+  },
+  {
+    title: "NABTEB",
+    image: "/nabteb.png",
+    description: "Practice, revise and prepare."
+  },
+  {
+    title: "GCE",
+    image: null,
+    description: "General Certificate of Education."
+  }
 ];
-
-function ExamSymbol({
-  letter,
-  color
-}: {
-  letter: string;
-  color: string;
-}) {
-  return (
-    <svg
-      width="58"
-      height="58"
-      viewBox="0 0 58 58"
-      role="img"
-      aria-label={`${letter} examination symbol`}
-    >
-      <rect
-        x="2"
-        y="2"
-        width="54"
-        height="54"
-        rx="16"
-        fill={color}
-      />
-      <rect
-        x="7"
-        y="7"
-        width="44"
-        height="44"
-        rx="12"
-        fill="none"
-        stroke="#FFFFFF"
-        strokeWidth="1.5"
-        opacity="0.65"
-      />
-      <text
-        x="29"
-        y="39"
-        textAnchor="middle"
-        fontSize="32"
-        fontWeight="800"
-        fontFamily="Arial, sans-serif"
-        fill="#FFFFFF"
-      >
-        {letter}
-      </text>
-    </svg>
-  );
-}
 
 function App() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -244,14 +215,26 @@ function App() {
           {examinations.map(exam => (
             <article className="feature-card exam-card" key={exam.title}>
               <div className="exam-logo">
-                <ExamSymbol
-                  letter={exam.letter}
-                  color={exam.color}
-                />
+                {exam.image ? (
+                  <img
+                    src={exam.image}
+                    alt={`${exam.title} official logo`}
+                    className="exam-logo-image"
+                    loading="lazy"
+                    onError={event => {
+                      event.currentTarget.style.display = "none";
+                    }}
+                  />
+                ) : (
+                  <div className="gce-text-logo">
+                    <GraduationCap size={32} />
+                    <strong>GCE</strong>
+                  </div>
+                )}
               </div>
 
               <h3>{exam.title}</h3>
-              <p>Practice, revise and prepare.</p>
+              <p>{exam.description}</p>
             </article>
           ))}
         </div>
