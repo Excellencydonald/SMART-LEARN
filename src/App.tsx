@@ -25,7 +25,11 @@ import {
   LogOut,
   Trash2,
   ChevronRight,
-  BarChart3
+  BarChart3,
+  ChevronDown,
+  ChevronUp,
+  Award,
+  BookCheck
 } from "lucide-react";
 
 type Theme = "light" | "dark";
@@ -63,150 +67,54 @@ const PROFILES_KEY = "sl-profiles-v1";
 const LEGACY_SUBJECTS_KEY = "sl-subject-selections";
 
 const learningModules = [
-  {
-    title: "AI Tutor",
-    description: "Learn with intelligent assistance.",
-    icon: BrainCircuit
-  },
-  {
-    title: "Spelling Bee",
-    description: "Improve your spelling and vocabulary.",
-    icon: SpellCheck
-  },
-  {
-    title: "Study Planner",
-    description: "Organise your study activities.",
-    icon: CalendarDays
-  },
-  {
-    title: "Departments",
-    description: "Explore classes and subjects.",
-    icon: GraduationCap
-  },
-  {
-    title: "Lesson Notes",
-    description: "Read and understand your lessons.",
-    icon: BookOpen
-  },
-  {
-    title: "Quiz & CBT",
-    description: "Test your knowledge and progress.",
-    icon: ClipboardCheck
-  },
-  {
-    title: "Flashcards",
-    description: "Revise important learning topics.",
-    icon: Layers
-  },
-  {
-    title: "PDF Reader",
-    description: "Read your study documents.",
-    icon: FileText
-  },
-  {
-    title: "My Learning",
-    description: "Continue where you stopped.",
-    icon: BookMarked
-  }
+  { title: "AI Tutor", description: "Learn with intelligent assistance.", icon: BrainCircuit },
+  { title: "Spelling Bee", description: "Improve your spelling and vocabulary.", icon: SpellCheck },
+  { title: "Study Planner", description: "Organise your study activities.", icon: CalendarDays },
+  { title: "Departments", description: "Explore classes and subjects.", icon: GraduationCap },
+  { title: "Lesson Notes", description: "Read and understand your lessons.", icon: BookOpen },
+  { title: "Quiz & CBT", description: "Test your knowledge and progress.", icon: ClipboardCheck },
+  { title: "Flashcards", description: "Revise important learning topics.", icon: Layers },
+  { title: "PDF Reader", description: "Read your study documents.", icon: FileText },
+  { title: "My Learning", description: "Continue where you stopped.", icon: BookMarked }
 ];
 
 const examinations = [
-  {
-    title: "WAEC",
-    image: "/waec.png",
-    description: "Practice, revise and prepare."
-  },
-  {
-    title: "NECO",
-    image: "/neco.png",
-    description: "Practice, revise and prepare."
-  },
-  {
-    title: "JAMB",
-    image: "/jamb.png",
-    description: "Practice, revise and prepare."
-  },
-  {
-    title: "NABTEB",
-    image: "/nabteb.png",
-    description: "Practice, revise and prepare."
-  },
-  {
-    title: "GCE",
-    image: null,
-    description: "General Certificate of Education."
-  }
+  { title: "WAEC", image: "/waec.png", description: "Practice, revise and prepare." },
+  { title: "NECO", image: "/neco.png", description: "Practice, revise and prepare." },
+  { title: "JAMB", image: "/jamb.png", description: "Practice, revise and prepare." },
+  { title: "NABTEB", image: "/nabteb.png", description: "Practice, revise and prepare." },
+  { title: "GCE", image: null, description: "General Certificate of Education." }
 ];
 
 const classes: Record<SchoolLevel, string[]> = {
-  Primary: [
-    "Primary 1",
-    "Primary 2",
-    "Primary 3",
-    "Primary 4",
-    "Primary 5",
-    "Primary 6"
-  ],
+  Primary: ["Primary 1", "Primary 2", "Primary 3", "Primary 4", "Primary 5", "Primary 6"],
   JSS: ["JSS 1", "JSS 2", "JSS 3"],
   SSS: ["SSS 1", "SSS 2", "SSS 3"]
 };
 
 const subjectLists: Record<SchoolLevel, string[]> = {
   Primary: [
-    "English Studies",
-    "Mathematics",
-    "Basic Science",
-    "Basic Technology",
-    "Social Studies",
-    "Civic Education",
-    "Computer Studies",
-    "Agricultural Science",
-    "Home Economics",
-    "Physical and Health Education",
-    "Creative Arts",
-    "Religious Studies",
-    "National Values"
+    "English Studies", "Mathematics", "Basic Science", "Basic Technology",
+    "Social Studies", "Civic Education", "Computer Studies",
+    "Agricultural Science", "Home Economics",
+    "Physical and Health Education", "Creative Arts",
+    "Religious Studies", "National Values"
   ],
   JSS: [
-    "English Studies",
-    "Mathematics",
-    "Basic Science",
-    "Basic Technology",
-    "Business Studies",
-    "Social Studies",
-    "Civic Education",
-    "Computer Studies",
-    "Agricultural Science",
-    "Home Economics",
-    "Physical and Health Education",
-    "Cultural and Creative Arts",
-    "French",
-    "Christian Religious Studies",
-    "Islamic Religious Studies",
+    "English Studies", "Mathematics", "Basic Science", "Basic Technology",
+    "Business Studies", "Social Studies", "Civic Education",
+    "Computer Studies", "Agricultural Science", "Home Economics",
+    "Physical and Health Education", "Cultural and Creative Arts",
+    "French", "Christian Religious Studies", "Islamic Religious Studies",
     "Security Education"
   ],
   SSS: [
-    "English Language",
-    "Mathematics",
-    "Civic Education",
-    "Computer Studies",
-    "Biology",
-    "Chemistry",
-    "Physics",
-    "Further Mathematics",
-    "Agricultural Science",
-    "Economics",
-    "Geography",
-    "Government",
-    "Literature in English",
-    "Commerce",
-    "Accounting",
-    "Christian Religious Studies",
-    "Islamic Studies",
-    "Visual Arts",
-    "Technical Drawing",
-    "Food and Nutrition",
-    "History"
+    "English Language", "Mathematics", "Civic Education", "Computer Studies",
+    "Biology", "Chemistry", "Physics", "Further Mathematics",
+    "Agricultural Science", "Economics", "Geography", "Government",
+    "Literature in English", "Commerce", "Accounting",
+    "Christian Religious Studies", "Islamic Studies", "Visual Arts",
+    "Technical Drawing", "Food and Nutrition", "History"
   ]
 };
 
@@ -224,7 +132,6 @@ function loadProfiles(): Profile[] {
       if (Array.isArray(parsed)) return parsed;
     }
 
-    // Migrate the previous single-user subject selections.
     const oldSubjects = localStorage.getItem(LEGACY_SUBJECTS_KEY);
 
     if (oldSubjects) {
@@ -254,11 +161,9 @@ function loadProfiles(): Profile[] {
 }
 
 function App() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    return localStorage.getItem("sl-theme") === "dark"
-      ? "dark"
-      : "light";
-  });
+  const [theme, setTheme] = useState<Theme>(() =>
+    localStorage.getItem("sl-theme") === "dark" ? "dark" : "light"
+  );
 
   const [profiles, setProfiles] = useState<Profile[]>(loadProfiles);
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
@@ -267,10 +172,9 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [showAddProfile, setShowAddProfile] = useState(false);
   const [newProfileName, setNewProfileName] = useState("");
+  const [expandedReviewId, setExpandedReviewId] = useState<string | null>(null);
 
-  const activeProfile = profiles.find(
-    profile => profile.id === activeProfileId
-  );
+  const activeProfile = profiles.find(profile => profile.id === activeProfileId);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -282,9 +186,7 @@ function App() {
   }, [profiles]);
 
   const toggleTheme = () => {
-    setTheme(current =>
-      current === "light" ? "dark" : "light"
-    );
+    setTheme(current => current === "light" ? "dark" : "light");
   };
 
   const navigateTo = (page: Page) => {
@@ -306,12 +208,12 @@ function App() {
     setMenuOpen(false);
     setShowAddProfile(false);
     setNewProfileName("");
+    setExpandedReviewId(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const addProfile = () => {
     const name = newProfileName.trim();
-
     if (!name) return;
 
     const newProfile: Profile = {
@@ -340,12 +242,14 @@ function App() {
 
     if (!confirmed) return;
 
-    setProfiles(previous =>
-      previous.filter(item => item.id !== id)
-    );
+    setProfiles(previous => previous.filter(item => item.id !== id));
 
     if (activeProfileId === id) {
       setActiveProfileId(null);
+    }
+
+    if (expandedReviewId === id) {
+      setExpandedReviewId(null);
     }
   };
 
@@ -370,7 +274,6 @@ function App() {
 
   const selectedLevel = activeProfile?.schoolLevel || "Primary";
   const selectedClass = activeProfile?.selectedClass || "Primary 1";
-
   const classKey = `${selectedLevel}-${selectedClass}`;
 
   const selectedSubjects =
@@ -426,10 +329,7 @@ function App() {
 
         <span className="eyebrow">WELCOME TO SMART LEARN</span>
         <h1 style={{ marginTop: "12px" }}>Choose Profile</h1>
-
-        <p className="section-description">
-          Who is learning today?
-        </p>
+        <p className="section-description">Who is learning today?</p>
       </div>
 
       {profiles.length > 0 && (
@@ -439,20 +339,14 @@ function App() {
               className="feature-card"
               key={profile.id}
               onClick={() => selectProfile(profile.id)}
-              style={{
-                cursor: "pointer",
-                position: "relative"
-              }}
+              style={{ cursor: "pointer", position: "relative" }}
             >
               <div className="feature-icon">
                 <UserRound size={27} />
               </div>
 
               <h3>{profile.name}</h3>
-
-              <p>
-                {profile.schoolLevel} · {profile.selectedClass}
-              </p>
+              <p>{profile.schoolLevel} · {profile.selectedClass}</p>
 
               <div style={{
                 display: "flex",
@@ -467,7 +361,6 @@ function App() {
                 }}>
                   Select profile
                 </span>
-
                 <ChevronRight size={18} />
               </div>
 
@@ -510,7 +403,6 @@ function App() {
       {showAddProfile ? (
         <div className="feature-card" style={{ marginTop: "20px" }}>
           <h3>Create Student Profile</h3>
-
           <p>Enter the student's name to create their learning space.</p>
 
           <input
@@ -657,28 +549,22 @@ function App() {
           >
             {level}
             {selectedLevel === level && (
-              <CheckCircle2
-                size={15}
-                style={{
-                  display: "inline",
-                  marginLeft: "5px",
-                  verticalAlign: "middle"
-                }}
-              />
+              <CheckCircle2 size={15} style={{
+                display: "inline",
+                marginLeft: "5px",
+                verticalAlign: "middle"
+              }} />
             )}
           </button>
         ))}
       </div>
 
       <div style={{ marginTop: "24px" }}>
-        <label
-          htmlFor="class-select"
-          style={{
-            display: "block",
-            fontWeight: 700,
-            marginBottom: "10px"
-          }}
-        >
+        <label htmlFor="class-select" style={{
+          display: "block",
+          fontWeight: 700,
+          marginBottom: "10px"
+        }}>
           Choose your class
         </label>
 
@@ -884,120 +770,518 @@ function App() {
     </section>
   );
 
-  const renderParentReview = () => (
-    <section className="dashboard">
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        marginBottom: "10px"
-      }}>
-        <Users size={28} />
-        <h2>Parent Review</h2>
-      </div>
+  const renderParentReview = () => {
+    const totalQuizzes = profiles.reduce(
+      (total, profile) => total + (profile.quizResults?.length || 0),
+      0
+    );
 
-      <p className="section-description">
-        Review the learning profiles saved on this device.
-      </p>
+    const totalLessons = profiles.reduce(
+      (total, profile) => total + (profile.completedLessons?.length || 0),
+      0
+    );
 
-      <div className="feature-card" style={{ marginTop: "22px" }}>
-        <div className="feature-icon">
-          <BarChart3 size={25} />
+    const totalSubjects = profiles.reduce(
+      (total, profile) =>
+        total +
+        Object.values(profile.selectedSubjectsByClass || {})
+          .reduce((count, subjects) => count + (Array.isArray(subjects) ? subjects.length : 0), 0),
+      0
+    );
+
+    return (
+      <section className="dashboard">
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "12px",
+          marginBottom: "10px"
+        }}>
+          <Users size={28} />
+          <h2>Parent Review</h2>
         </div>
-        <h3>Family overview</h3>
-        <p>
-          {profiles.length} student profile{profiles.length === 1 ? "" : "s"} on this device.
+
+        <p className="section-description">
+          Review each student's subjects, completed lessons and recorded quiz performance.
         </p>
-      </div>
 
-      {profiles.map(profile => {
-        const subjectCount = Object.values(
-          profile.selectedSubjectsByClass || {}
-        ).reduce((total, subjects) => total + subjects.length, 0);
+        <div className="feature-card" style={{ marginTop: "22px" }}>
+          <div className="feature-icon">
+            <BarChart3 size={25} />
+          </div>
 
-        return (
-          <div
-            className="feature-card"
-            key={profile.id}
-            style={{ marginTop: "15px" }}
-          >
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "12px"
-            }}>
-              <div className="feature-icon">
-                <UserRound size={23} />
+          <h3>Family overview</h3>
+          <p>
+            Summary of the learning information currently saved on this device.
+          </p>
+
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+            gap: "10px",
+            marginTop: "18px"
+          }}>
+            {[
+              { label: "Students", value: profiles.length },
+              { label: "Subjects", value: totalSubjects },
+              { label: "Lessons", value: totalLessons },
+              { label: "Quizzes", value: totalQuizzes }
+            ].map(item => (
+              <div key={item.label} style={{
+                padding: "14px 8px",
+                textAlign: "center",
+                borderRadius: "11px",
+                background: "var(--selected-bg, #eaf2ff)"
+              }}>
+                <strong style={{
+                  display: "block",
+                  fontSize: "22px"
+                }}>
+                  {item.value}
+                </strong>
+                <span style={{ fontSize: "12px", opacity: 0.75 }}>
+                  {item.label}
+                </span>
               </div>
+            ))}
+          </div>
+        </div>
 
-              <div>
-                <h3 style={{ margin: 0 }}>{profile.name}</h3>
-                <p style={{ margin: "5px 0 0" }}>
-                  {profile.schoolLevel} · {profile.selectedClass}
-                </p>
-              </div>
-            </div>
+        <h3 style={{ marginTop: "28px", marginBottom: "14px" }}>
+          Individual student reports
+        </h3>
 
-            <div style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-              gap: "8px",
-              marginTop: "20px"
-            }}>
-              {[
-                { label: "Subjects", value: subjectCount },
-                { label: "Lessons", value: profile.completedLessons?.length || 0 },
-                { label: "Quizzes", value: profile.quizResults?.length || 0 }
-              ].map(item => (
-                <div
-                  key={item.label}
+        {profiles.length === 0 ? (
+          <div className="feature-card">
+            <Users size={30} />
+            <h3>No student profiles</h3>
+            <p>Create a profile to begin reviewing learning information.</p>
+          </div>
+        ) : (
+          profiles.map(profile => {
+            const subjectsByClass = profile.selectedSubjectsByClass || {};
+            const lessonList = profile.completedLessons || [];
+            const quizList = profile.quizResults || [];
+
+            const subjectCount = Object.values(subjectsByClass)
+              .reduce(
+                (count, subjects) =>
+                  count + (Array.isArray(subjects) ? subjects.length : 0),
+                0
+              );
+
+            const validResults = quizList.filter(
+              result =>
+                Number.isFinite(result.score) &&
+                Number.isFinite(result.total) &&
+                result.total > 0
+            );
+
+            const percentages = validResults.map(
+              result => (result.score / result.total) * 100
+            );
+
+            const averageScore = percentages.length
+              ? percentages.reduce((sum, value) => sum + value, 0) /
+                percentages.length
+              : null;
+
+            const bestScore = percentages.length
+              ? Math.max(...percentages)
+              : null;
+
+            const isExpanded = expandedReviewId === profile.id;
+
+            return (
+              <article
+                className="feature-card"
+                key={profile.id}
+                style={{ marginTop: "14px" }}
+              >
+                <div style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px"
+                }}>
+                  <div style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "12px",
+                    minWidth: 0
+                  }}>
+                    <div className="feature-icon">
+                      <UserRound size={23} />
+                    </div>
+
+                    <div>
+                      <h3 style={{ margin: 0 }}>{profile.name}</h3>
+                      <p style={{ margin: "5px 0 0" }}>
+                        {profile.schoolLevel} · {profile.selectedClass}
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    onClick={() =>
+                      setExpandedReviewId(
+                        isExpanded ? null : profile.id
+                      )
+                    }
+                    aria-label={
+                      isExpanded
+                        ? `Close ${profile.name} report`
+                        : `Open ${profile.name} report`
+                    }
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "5px",
+                      padding: "9px",
+                      border: "1px solid var(--border, #dbe2ea)",
+                      borderRadius: "9px",
+                      background: "var(--card-bg, #ffffff)",
+                      color: "var(--text-color, inherit)",
+                      cursor: "pointer"
+                    }}
+                  >
+                    {isExpanded ? <ChevronUp size={19} /> : <ChevronDown size={19} />}
+                  </button>
+                </div>
+
+                <div style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                  gap: "8px",
+                  marginTop: "20px"
+                }}>
+                  {[
+                    { label: "Subjects", value: subjectCount },
+                    { label: "Lessons", value: lessonList.length },
+                    { label: "Quizzes", value: quizList.length }
+                  ].map(item => (
+                    <div key={item.label} style={{
+                      padding: "12px 5px",
+                      textAlign: "center",
+                      borderRadius: "10px",
+                      background: "var(--selected-bg, #eaf2ff)"
+                    }}>
+                      <strong style={{
+                        display: "block",
+                        fontSize: "20px"
+                      }}>
+                        {item.value}
+                      </strong>
+                      <span style={{
+                        fontSize: "11px",
+                        opacity: 0.75
+                      }}>
+                        {item.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {isExpanded && (
+                  <div style={{
+                    marginTop: "22px",
+                    paddingTop: "20px",
+                    borderTop: "1px solid var(--border, #dbe2ea)"
+                  }}>
+                    <h3 style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      fontSize: "16px"
+                    }}>
+                      <BarChart3 size={19} />
+                      Learning summary
+                    </h3>
+
+                    <div style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                      gap: "10px",
+                      marginTop: "13px"
+                    }}>
+                      <div style={{
+                        padding: "13px",
+                        borderRadius: "10px",
+                        background: "var(--selected-bg, #eaf2ff)"
+                      }}>
+                        <span style={{ fontSize: "12px", opacity: 0.75 }}>
+                          Average quiz score
+                        </span>
+                        <strong style={{
+                          display: "block",
+                          fontSize: "20px",
+                          marginTop: "5px"
+                        }}>
+                          {averageScore === null
+                            ? "—"
+                            : `${averageScore.toFixed(1)}%`}
+                        </strong>
+                      </div>
+
+                      <div style={{
+                        padding: "13px",
+                        borderRadius: "10px",
+                        background: "var(--selected-bg, #eaf2ff)"
+                      }}>
+                        <span style={{ fontSize: "12px", opacity: 0.75 }}>
+                          Best quiz score
+                        </span>
+                        <strong style={{
+                          display: "block",
+                          fontSize: "20px",
+                          marginTop: "5px"
+                        }}>
+                          {bestScore === null
+                            ? "—"
+                            : `${bestScore.toFixed(1)}%`}
+                        </strong>
+                      </div>
+                    </div>
+
+                    <div style={{ marginTop: "22px" }}>
+                      <h4 style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        marginBottom: "12px"
+                      }}>
+                        <GraduationCap size={18} />
+                        Selected subjects by class
+                      </h4>
+
+                      {Object.entries(subjectsByClass).filter(
+                        ([, subjects]) =>
+                          Array.isArray(subjects) && subjects.length > 0
+                      ).length === 0 ? (
+                        <p style={{ fontSize: "13px", opacity: 0.7 }}>
+                          No subjects have been selected yet.
+                        </p>
+                      ) : (
+                        Object.entries(subjectsByClass).map(([className, subjects]) => {
+                          if (!Array.isArray(subjects) || subjects.length === 0) {
+                            return null;
+                          }
+
+                          return (
+                            <div key={className} style={{
+                              marginBottom: "14px",
+                              padding: "13px",
+                              borderRadius: "10px",
+                              border: "1px solid var(--border, #dbe2ea)"
+                            }}>
+                              <strong style={{ fontSize: "13px" }}>
+                                {className}
+                              </strong>
+
+                              <div style={{
+                                display: "flex",
+                                flexWrap: "wrap",
+                                gap: "7px",
+                                marginTop: "10px"
+                              }}>
+                                {subjects.map(subject => (
+                                  <span key={subject} style={{
+                                    padding: "7px 10px",
+                                    borderRadius: "18px",
+                                    background: "var(--selected-bg, #eaf2ff)",
+                                    fontSize: "12px"
+                                  }}>
+                                    {subject}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })
+                      )}
+                    </div>
+
+                    <div style={{ marginTop: "22px" }}>
+                      <h4 style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        marginBottom: "12px"
+                      }}>
+                        <BookCheck size={18} />
+                        Completed lessons
+                      </h4>
+
+                      {lessonList.length === 0 ? (
+                        <p style={{ fontSize: "13px", opacity: 0.7 }}>
+                          No completed lessons have been recorded yet.
+                        </p>
+                      ) : (
+                        <div style={{
+                          display: "grid",
+                          gap: "8px"
+                        }}>
+                          {lessonList.map((lesson, index) => (
+                            <div key={`${lesson}-${index}`} style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "9px",
+                              padding: "10px",
+                              borderRadius: "9px",
+                              background: "var(--selected-bg, #eaf2ff)",
+                              fontSize: "13px"
+                            }}>
+                              <CheckCircle2 size={17} />
+                              <span>{lesson}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ marginTop: "22px" }}>
+                      <h4 style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        marginBottom: "12px"
+                      }}>
+                        <Award size={18} />
+                        Quiz history
+                      </h4>
+
+                      {quizList.length === 0 ? (
+                        <p style={{ fontSize: "13px", opacity: 0.7 }}>
+                          No quiz results have been recorded yet.
+                        </p>
+                      ) : (
+                        <div style={{
+                          display: "grid",
+                          gap: "10px"
+                        }}>
+                          {quizList.map((result, index) => {
+                            const validTotal =
+                              Number.isFinite(result.total) && result.total > 0;
+
+                            const percentage = validTotal
+                              ? (result.score / result.total) * 100
+                              : null;
+
+                            return (
+                              <div key={`${result.subject}-${result.date}-${index}`} style={{
+                                padding: "13px",
+                                borderRadius: "10px",
+                                border: "1px solid var(--border, #dbe2ea)"
+                              }}>
+                                <div style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  gap: "10px",
+                                  flexWrap: "wrap"
+                                }}>
+                                  <strong style={{ fontSize: "13px" }}>
+                                    {result.subject}
+                                  </strong>
+
+                                  <strong style={{
+                                    fontSize: "13px",
+                                    color: "var(--accent, #2563eb)"
+                                  }}>
+                                    {result.score}/{result.total}
+                                  </strong>
+                                </div>
+
+                                {percentage !== null && (
+                                  <div style={{
+                                    height: "7px",
+                                    borderRadius: "10px",
+                                    background: "var(--border, #dbe2ea)",
+                                    overflow: "hidden",
+                                    marginTop: "10px"
+                                  }}>
+                                    <div style={{
+                                      height: "100%",
+                                      width: `${Math.max(0, Math.min(100, percentage))}%`,
+                                      borderRadius: "10px",
+                                      background: "var(--accent, #2563eb)"
+                                    }} />
+                                  </div>
+                                )}
+
+                                <div style={{
+                                  display: "flex",
+                                  justifyContent: "space-between",
+                                  gap: "8px",
+                                  marginTop: "8px",
+                                  fontSize: "12px",
+                                  opacity: 0.7
+                                }}>
+                                  <span>
+                                    {result.date || "Date not recorded"}
+                                  </span>
+                                  <span>
+                                    {percentage === null
+                                      ? "Percentage unavailable"
+                                      : `${percentage.toFixed(1)}%`}
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <p style={{
+                      fontSize: "12px",
+                      opacity: 0.65,
+                      marginTop: "20px"
+                    }}>
+                      CBT results and study-time reports will appear here
+                      when those activities are implemented and begin saving data.
+                    </p>
+                  </div>
+                )}
+
+                <button
+                  onClick={() =>
+                    setExpandedReviewId(isExpanded ? null : profile.id)
+                  }
                   style={{
-                    padding: "12px 5px",
-                    textAlign: "center",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "8px",
+                    width: "100%",
+                    marginTop: "18px",
+                    padding: "12px",
                     borderRadius: "10px",
-                    background: "var(--selected-bg, #eaf2ff)"
+                    border: "1px solid var(--border, #dbe2ea)",
+                    background: "var(--card-bg, #ffffff)",
+                    color: "var(--text-color, inherit)",
+                    fontWeight: 700,
+                    cursor: "pointer"
                   }}
                 >
-                  <strong style={{ display: "block", fontSize: "20px" }}>
-                    {item.value}
-                  </strong>
-                  <span style={{ fontSize: "11px", opacity: 0.75 }}>
-                    {item.label}
-                  </span>
-                </div>
-              ))}
-            </div>
+                  {isExpanded ? "Close student report" : "View full student report"}
+                  {isExpanded ? <ChevronUp size={17} /> : <ArrowRight size={17} />}
+                </button>
+              </article>
+            );
+          })
+        )}
 
-            <div style={{ marginTop: "17px" }}>
-              <h4 style={{ marginBottom: "8px" }}>Quiz history</h4>
-
-              {profile.quizResults?.length ? (
-                profile.quizResults.map((result, index) => (
-                  <p key={index} style={{ fontSize: "13px" }}>
-                    {result.subject}: {result.score}/{result.total}
-                    {result.date ? ` · ${result.date}` : ""}
-                  </p>
-                ))
-              ) : (
-                <p style={{ fontSize: "13px", opacity: 0.7 }}>
-                  No quiz results recorded yet.
-                </p>
-              )}
-            </div>
-          </div>
-        );
-      })}
-
-      <p style={{
-        fontSize: "12px",
-        opacity: 0.65,
-        marginTop: "20px"
-      }}>
-        Parent Review is available to anyone who can use this device.
-        It does not have a password or PIN.
-      </p>
-    </section>
-  );
+        <p style={{
+          fontSize: "12px",
+          opacity: 0.65,
+          marginTop: "20px"
+        }}>
+          Parent Review is available to anyone who can use this device.
+          It does not have a password or PIN.
+        </p>
+      </section>
+    );
+  };
 
   const renderModulePage = () => {
     const currentModule = learningModules.find(
@@ -1100,11 +1384,7 @@ function App() {
             onClick={toggleTheme}
             aria-label="Toggle theme"
           >
-            {theme === "light" ? (
-              <Moon size={20} />
-            ) : (
-              <Sun size={20} />
-            )}
+            {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
           </button>
 
           {activeProfile && (
@@ -1121,9 +1401,7 @@ function App() {
 
       {menuOpen && activeProfile && (
         <nav className="mobile-menu">
-          <a href="#" onClick={() => navigateTo("Dashboard")}>
-            Dashboard
-          </a>
+          <a href="#" onClick={() => navigateTo("Dashboard")}>Dashboard</a>
 
           {learningModules.map(module => (
             <a
@@ -1139,9 +1417,7 @@ function App() {
             Parent Review
           </a>
 
-          <a href="#" onClick={switchUser}>
-            Switch User
-          </a>
+          <a href="#" onClick={switchUser}>Switch User</a>
 
           <a
             href="#"
@@ -1265,8 +1541,10 @@ function App() {
                   <div className="feature-icon">
                     <Users size={25} />
                   </div>
+
                   <h3>Parent Review</h3>
                   <p>Review learning profiles and their recorded progress.</p>
+
                   <span style={{
                     color: "var(--accent, #2563eb)",
                     fontSize: "13px",
