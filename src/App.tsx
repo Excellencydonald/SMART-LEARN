@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   BrainCircuit,
@@ -63,6 +62,18 @@ type Profile = {
   }[];
 };
 
+type Lesson = {
+  id: string;
+  subject: string;
+  title: string;
+  introduction: string;
+  sections: {
+    heading: string;
+    content: string;
+  }[];
+  keyPoints: string[];
+};
+
 const PROFILES_KEY = "sl-profiles-v1";
 const LEGACY_SUBJECTS_KEY = "sl-subject-selections";
 
@@ -118,6 +129,298 @@ const subjectLists: Record<SchoolLevel, string[]> = {
   ]
 };
 
+/* ---------------- LESSON LIBRARY ---------------- */
+
+const lessonLibrary: Lesson[] = [
+  {
+    id: "math-numbers",
+    subject: "Mathematics",
+    title: "Understanding Numbers",
+    introduction: "Numbers are used to count, measure and describe quantities.",
+    sections: [
+      {
+        heading: "Types of numbers",
+        content: "Whole numbers include 0, 1, 2, 3 and other counting numbers. Fractions represent parts of a whole, while decimals use a decimal point to show parts of a whole."
+      },
+      {
+        heading: "Place value",
+        content: "A digit's position determines its value. In 352, the digit 3 represents 300, the digit 5 represents 50, and the digit 2 represents 2."
+      },
+      {
+        heading: "Comparing numbers",
+        content: "The greater than symbol (>) means a value is larger. The less than symbol (<) means a value is smaller. The equal symbol (=) means two values are the same."
+      }
+    ],
+    keyPoints: [
+      "Numbers help us count and measure.",
+      "Place value depends on a digit's position.",
+      "The symbols >, < and = compare values."
+    ]
+  },
+  {
+    id: "math-fractions",
+    subject: "Mathematics",
+    title: "Introduction to Fractions",
+    introduction: "A fraction represents an equal part of a whole.",
+    sections: [
+      {
+        heading: "Parts of a fraction",
+        content: "A fraction has a numerator at the top and a denominator at the bottom. The numerator tells us how many parts we have, while the denominator tells us the total number of equal parts."
+      },
+      {
+        heading: "Examples",
+        content: "In 3/4, the numerator is 3 and the denominator is 4. This means three out of four equal parts."
+      },
+      {
+        heading: "Equivalent fractions",
+        content: "Equivalent fractions have the same value. For example, 1/2 and 2/4 represent the same amount."
+      }
+    ],
+    keyPoints: [
+      "The numerator is the top number.",
+      "The denominator is the bottom number.",
+      "Equivalent fractions have equal values."
+    ]
+  },
+  {
+    id: "english-parts",
+    subject: "English Studies",
+    title: "Parts of Speech",
+    introduction: "Parts of speech are categories that describe how words function in sentences.",
+    sections: [
+      {
+        heading: "Nouns",
+        content: "A noun names a person, place, animal or thing. Examples include teacher, Lagos, dog and book."
+      },
+      {
+        heading: "Verbs",
+        content: "A verb expresses an action or state. Examples include run, write, think and become."
+      },
+      {
+        heading: "Adjectives and adverbs",
+        content: "An adjective describes a noun, while an adverb often describes a verb, adjective or another adverb."
+      }
+    ],
+    keyPoints: [
+      "Nouns name people, places, animals and things.",
+      "Verbs express actions or states.",
+      "Adjectives describe nouns.",
+      "Adverbs provide additional information."
+    ]
+  },
+  {
+    id: "english-sentences",
+    subject: "English Studies",
+    title: "Introduction to Sentences",
+    introduction: "A sentence is a group of words that expresses a complete thought.",
+    sections: [
+      {
+        heading: "Sentence structure",
+        content: "Many basic sentences contain a subject and a predicate. The subject tells us who or what the sentence is about. The predicate tells us something about the subject."
+      },
+      {
+        heading: "Capital letters",
+        content: "A sentence normally begins with a capital letter. Names of people and places also begin with capital letters."
+      },
+      {
+        heading: "Punctuation",
+        content: "A full stop ends a statement. A question mark ends a direct question. An exclamation mark expresses strong feeling."
+      }
+    ],
+    keyPoints: [
+      "A sentence expresses a complete thought.",
+      "Sentences begin with capital letters.",
+      "Punctuation helps make writing clear."
+    ]
+  },
+  {
+    id: "english-language-grammar",
+    subject: "English Language",
+    title: "Parts of Speech",
+    introduction: "Parts of speech explain the different functions words perform in sentences.",
+    sections: [
+      {
+        heading: "Nouns and pronouns",
+        content: "Nouns name people, places, things and ideas. Pronouns replace nouns to avoid unnecessary repetition."
+      },
+      {
+        heading: "Verbs and adjectives",
+        content: "Verbs express actions or states. Adjectives describe or give more information about nouns and pronouns."
+      },
+      {
+        heading: "Adverbs and conjunctions",
+        content: "Adverbs modify verbs, adjectives or other adverbs. Conjunctions connect words, phrases or clauses."
+      }
+    ],
+    keyPoints: [
+      "Nouns name things and ideas.",
+      "Pronouns replace nouns.",
+      "Verbs express actions or states.",
+      "Conjunctions connect parts of language."
+    ]
+  },
+  {
+    id: "science-living-things",
+    subject: "Basic Science",
+    title: "Living and Non-living Things",
+    introduction: "Things around us can be grouped into living and non-living things.",
+    sections: [
+      {
+        heading: "Living things",
+        content: "Living things carry out life processes such as nutrition, respiration, growth, movement, reproduction and excretion."
+      },
+      {
+        heading: "Non-living things",
+        content: "Non-living things do not carry out all the life processes. Examples include rocks, tables and water."
+      },
+      {
+        heading: "Examples around us",
+        content: "Plants, animals and humans are living things. A chair and a stone are non-living things."
+      }
+    ],
+    keyPoints: [
+      "Living things carry out life processes.",
+      "Plants and animals are living things.",
+      "Rocks and tables are non-living things."
+    ]
+  },
+  {
+    id: "biology-cell",
+    subject: "Biology",
+    title: "The Cell",
+    introduction: "The cell is the basic structural and functional unit of life.",
+    sections: [
+      {
+        heading: "Cell membrane",
+        content: "The cell membrane surrounds the cell and controls the movement of substances into and out of it."
+      },
+      {
+        heading: "Cytoplasm",
+        content: "The cytoplasm is the material inside the cell where many chemical reactions take place."
+      },
+      {
+        heading: "Nucleus",
+        content: "The nucleus contains genetic material and helps control the activities of many cells."
+      },
+      {
+        heading: "Plant and animal cells",
+        content: "Plant cells generally have a cell wall, chloroplasts and a large permanent vacuole. Animal cells do not have a cell wall or chloroplasts."
+      }
+    ],
+    keyPoints: [
+      "The cell is the basic unit of life.",
+      "The membrane controls movement of substances.",
+      "The nucleus contains genetic material.",
+      "Plant cells have a cell wall."
+    ]
+  },
+  {
+    id: "chemistry-matter",
+    subject: "Chemistry",
+    title: "States of Matter",
+    introduction: "Matter is anything that has mass and occupies space.",
+    sections: [
+      {
+        heading: "Solids",
+        content: "Solids have a definite shape and volume. Their particles are closely packed and vibrate around fixed positions."
+      },
+      {
+        heading: "Liquids",
+        content: "Liquids have a definite volume but take the shape of their container. Their particles can move past one another."
+      },
+      {
+        heading: "Gases",
+        content: "Gases have no fixed shape or volume. Their particles move freely and spread to fill available space."
+      }
+    ],
+    keyPoints: [
+      "Matter has mass and occupies space.",
+      "Solids have a fixed shape and volume.",
+      "Liquids have a fixed volume.",
+      "Gases spread to fill their container."
+    ]
+  },
+  {
+    id: "physics-motion",
+    subject: "Physics",
+    title: "Introduction to Motion",
+    introduction: "Motion occurs when an object changes its position over time relative to a reference point.",
+    sections: [
+      {
+        heading: "Distance",
+        content: "Distance is the total length of the path travelled by an object. Its SI unit is the metre (m)."
+      },
+      {
+        heading: "Speed",
+        content: "Speed describes how quickly an object covers distance. Average speed is calculated by dividing total distance by total time."
+      },
+      {
+        heading: "Time",
+        content: "Time measures the duration of an event. The SI unit of time is the second (s)."
+      }
+    ],
+    keyPoints: [
+      "Motion is a change in position over time.",
+      "Distance is measured in metres.",
+      "Speed = distance ÷ time.",
+      "Time is measured in seconds."
+    ]
+  },
+  {
+    id: "economics-scarcity",
+    subject: "Economics",
+    title: "Introduction to Economics",
+    introduction: "Economics studies how people make choices when resources are limited.",
+    sections: [
+      {
+        heading: "Scarcity",
+        content: "Scarcity means resources are limited in relation to people's wants."
+      },
+      {
+        heading: "Choice",
+        content: "Because resources are limited, individuals and societies must make choices about how to use them."
+      },
+      {
+        heading: "Opportunity cost",
+        content: "Opportunity cost is the value of the next best alternative given up when a choice is made."
+      }
+    ],
+    keyPoints: [
+      "Resources are limited.",
+      "People must make choices.",
+      "Opportunity cost is the next best alternative given up."
+    ]
+  },
+  {
+    id: "computer-intro",
+    subject: "Computer Studies",
+    title: "Introduction to Computers",
+    introduction: "A computer is an electronic device that processes data to produce information.",
+    sections: [
+      {
+        heading: "Input",
+        content: "Input devices allow data and instructions to enter a computer. Examples include keyboards, mice and microphones."
+      },
+      {
+        heading: "Processing",
+        content: "The computer processes data according to instructions. The central processing unit (CPU) performs many important processing tasks."
+      },
+      {
+        heading: "Output",
+        content: "Output devices present processed information. Examples include monitors, printers and speakers."
+      }
+    ],
+    keyPoints: [
+      "Computers process data into information.",
+      "Keyboards and mice are input devices.",
+      "The CPU performs processing tasks.",
+      "Monitors and printers are output devices."
+    ]
+  }
+];
+
+/* ---------------- HELPER FUNCTIONS ---------------- */
+
 function createId() {
   return crypto.randomUUID?.() ||
     `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -129,7 +432,19 @@ function loadProfiles(): Profile[] {
 
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) return parsed;
+
+      if (Array.isArray(parsed)) {
+        return parsed.map(profile => ({
+          ...profile,
+          selectedSubjectsByClass: profile.selectedSubjectsByClass || {},
+          completedLessons: Array.isArray(profile.completedLessons)
+            ? profile.completedLessons
+            : [],
+          quizResults: Array.isArray(profile.quizResults)
+            ? profile.quizResults
+            : []
+        }));
+      }
     }
 
     const oldSubjects = localStorage.getItem(LEGACY_SUBJECTS_KEY);
@@ -160,6 +475,12 @@ function loadProfiles(): Profile[] {
   }
 }
 
+function getLessonKey(lesson: Lesson) {
+  return `${lesson.subject}: ${lesson.title}`;
+}
+
+/* ---------------- MAIN APP ---------------- */
+
 function App() {
   const [theme, setTheme] = useState<Theme>(() =>
     localStorage.getItem("sl-theme") === "dark" ? "dark" : "light"
@@ -174,7 +495,12 @@ function App() {
   const [newProfileName, setNewProfileName] = useState("");
   const [expandedReviewId, setExpandedReviewId] = useState<string | null>(null);
 
-  const activeProfile = profiles.find(profile => profile.id === activeProfileId);
+  const [selectedLessonSubject, setSelectedLessonSubject] = useState("");
+  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
+
+  const activeProfile = profiles.find(
+    profile => profile.id === activeProfileId
+  );
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -192,6 +518,11 @@ function App() {
   const navigateTo = (page: Page) => {
     setActivePage(page);
     setMenuOpen(false);
+
+    if (page !== "Lesson Notes") {
+      setActiveLessonId(null);
+    }
+
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -200,6 +531,8 @@ function App() {
     setActivePage("Dashboard");
     setShowAddProfile(false);
     setMenuOpen(false);
+    setSelectedLessonSubject("");
+    setActiveLessonId(null);
   };
 
   const switchUser = () => {
@@ -209,6 +542,8 @@ function App() {
     setShowAddProfile(false);
     setNewProfileName("");
     setExpandedReviewId(null);
+    setSelectedLessonSubject("");
+    setActiveLessonId(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -309,6 +644,50 @@ function App() {
       }
     });
   };
+
+  /* ---------------- LESSON NOTES LOGIC ---------------- */
+
+  const profileLessons = lessonLibrary.filter(lesson =>
+    selectedSubjects.includes(lesson.subject)
+  );
+
+  const lessonSubjects = Array.from(
+    new Set(profileLessons.map(lesson => lesson.subject))
+  );
+
+  const visibleLessons = profileLessons.filter(
+    lesson =>
+      !selectedLessonSubject ||
+      lesson.subject === selectedLessonSubject
+  );
+
+  const activeLesson = lessonLibrary.find(
+    lesson => lesson.id === activeLessonId
+  );
+
+  const completedLessons = activeProfile?.completedLessons || [];
+
+  const isLessonCompleted = (lesson: Lesson) =>
+    completedLessons.includes(getLessonKey(lesson));
+
+  const toggleLessonCompletion = (lesson: Lesson) => {
+    const key = getLessonKey(lesson);
+    const current = activeProfile?.completedLessons || [];
+
+    const updated = current.includes(key)
+      ? current.filter(item => item !== key)
+      : [...current, key];
+
+    updateActiveProfile({ completedLessons: updated });
+  };
+
+  const openLessonNotes = () => {
+    setSelectedLessonSubject("");
+    setActiveLessonId(null);
+    navigateTo("Lesson Notes");
+  };
+
+  /* ---------------- PROFILE SELECTION ---------------- */
 
   const renderProfileSelection = () => (
     <section className="dashboard" style={{
@@ -505,6 +884,8 @@ function App() {
       </p>
     </section>
   );
+
+  /* ---------------- DEPARTMENTS ---------------- */
 
   const renderDepartments = () => (
     <section className="dashboard">
@@ -766,9 +1147,424 @@ function App() {
             ))}
           </div>
         )}
+
+        {selectedSubjects.length > 0 && (
+          <button
+            onClick={openLessonNotes}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              width: "100%",
+              marginTop: "20px",
+              padding: "13px",
+              border: "none",
+              borderRadius: "10px",
+              background: "var(--accent, #2563eb)",
+              color: "#ffffff",
+              fontWeight: 700,
+              cursor: "pointer"
+            }}
+          >
+            Open Lesson Notes <ArrowRight size={17} />
+          </button>
+        )}
       </div>
     </section>
   );
+
+  /* ---------------- LESSON NOTES ---------------- */
+
+  const renderLessonNotes = () => {
+    if (!activeProfile) return null;
+
+    if (selectedSubjects.length === 0) {
+      return (
+        <section className="dashboard">
+          <div className="feature-card" style={{ textAlign: "center" }}>
+            <BookOpen size={36} />
+            <h2>Choose your subjects first</h2>
+            <p>
+              Visit Departments and select the subjects you want to study.
+              Your lesson library will be organised around those subjects.
+            </p>
+            <button
+              onClick={() => navigateTo("Departments")}
+              style={{
+                marginTop: "15px",
+                padding: "13px 18px",
+                border: "none",
+                borderRadius: "10px",
+                background: "var(--accent, #2563eb)",
+                color: "#ffffff",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              Choose Subjects <ArrowRight size={17} />
+            </button>
+          </div>
+        </section>
+      );
+    }
+
+    if (activeLesson) {
+      const completed = isLessonCompleted(activeLesson);
+
+      return (
+        <section className="dashboard">
+          <button
+            onClick={() => setActiveLessonId(null)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "11px 15px",
+              borderRadius: "10px",
+              border: "1px solid var(--border, #dbe2ea)",
+              background: "var(--card-bg, #ffffff)",
+              color: "var(--text-color, inherit)",
+              fontWeight: 700,
+              cursor: "pointer",
+              marginBottom: "20px"
+            }}
+          >
+            <ArrowLeft size={17} /> Back to lessons
+          </button>
+
+          <div className="feature-card">
+            <span className="eyebrow">{activeLesson.subject}</span>
+
+            <h2 style={{
+              fontSize: "clamp(23px, 5vw, 32px)",
+              marginTop: "12px"
+            }}>
+              {activeLesson.title}
+            </h2>
+
+            <p style={{
+              fontSize: "15px",
+              lineHeight: 1.8,
+              marginTop: "14px"
+            }}>
+              {activeLesson.introduction}
+            </p>
+
+            <div style={{
+              marginTop: "25px",
+              display: "grid",
+              gap: "20px"
+            }}>
+              {activeLesson.sections.map((section, index) => (
+                <div key={section.heading}>
+                  <h3 style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "9px",
+                    fontSize: "17px"
+                  }}>
+                    <span style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      width: "28px",
+                      height: "28px",
+                      borderRadius: "8px",
+                      background: "var(--selected-bg, #eaf2ff)",
+                      color: "var(--accent, #2563eb)",
+                      fontSize: "13px"
+                    }}>
+                      {index + 1}
+                    </span>
+                    {section.heading}
+                  </h3>
+
+                  <p style={{
+                    lineHeight: 1.85,
+                    fontSize: "14px",
+                    marginTop: "9px"
+                  }}>
+                    {section.content}
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <div style={{
+              marginTop: "28px",
+              padding: "17px",
+              borderRadius: "12px",
+              background: "var(--selected-bg, #eaf2ff)"
+            }}>
+              <h3 style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                marginTop: 0
+              }}>
+                <CheckCircle2 size={19} />
+                Key Points to Remember
+              </h3>
+
+              <ul style={{
+                paddingLeft: "20px",
+                marginBottom: 0
+              }}>
+                {activeLesson.keyPoints.map(point => (
+                  <li key={point} style={{
+                    fontSize: "14px",
+                    lineHeight: 1.8,
+                    marginBottom: "7px"
+                  }}>
+                    {point}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <button
+              onClick={() => toggleLessonCompletion(activeLesson)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "9px",
+                width: "100%",
+                marginTop: "24px",
+                padding: "15px",
+                border: "none",
+                borderRadius: "11px",
+                background: completed
+                  ? "#15803d"
+                  : "var(--accent, #2563eb)",
+                color: "#ffffff",
+                fontWeight: 700,
+                fontSize: "14px",
+                cursor: "pointer"
+              }}
+            >
+              <CheckCircle2 size={19} />
+              {completed ? "Completed — Undo" : "Mark Lesson as Completed"}
+            </button>
+
+            <p style={{
+              textAlign: "center",
+              fontSize: "12px",
+              opacity: 0.65,
+              marginTop: "12px"
+            }}>
+              Your progress is saved in {activeProfile.name}'s profile on this device.
+            </p>
+          </div>
+        </section>
+      );
+    }
+
+    return (
+      <section className="dashboard">
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "12px"
+        }}>
+          <BookOpen size={27} />
+          <h2>Lesson Notes</h2>
+        </div>
+
+        <p className="section-description">
+          Choose a subject to explore its available lessons.
+        </p>
+
+        <div style={{
+          marginTop: "18px",
+          padding: "15px",
+          borderRadius: "12px",
+          background: "var(--selected-bg, #eaf2ff)",
+          display: "flex",
+          alignItems: "center",
+          gap: "10px"
+        }}>
+          <UserRound size={19} />
+          <span style={{ fontSize: "13px" }}>
+            Learning as <strong>{activeProfile.name}</strong> · {selectedClass}
+          </span>
+        </div>
+
+        <div style={{
+          display: "flex",
+          flexWrap: "wrap",
+          gap: "9px",
+          marginTop: "22px"
+        }}>
+          <button
+            onClick={() => setSelectedLessonSubject("")}
+            style={{
+              padding: "10px 14px",
+              borderRadius: "22px",
+              border: selectedLessonSubject === ""
+                ? "2px solid var(--accent, #2563eb)"
+                : "1px solid var(--border, #dbe2ea)",
+              background: selectedLessonSubject === ""
+                ? "var(--selected-bg, #eaf2ff)"
+                : "var(--card-bg, #ffffff)",
+              color: "var(--text-color, inherit)",
+              fontWeight: 700,
+              cursor: "pointer"
+            }}
+          >
+            All subjects
+          </button>
+
+          {lessonSubjects.map(subject => (
+            <button
+              key={subject}
+              onClick={() => setSelectedLessonSubject(subject)}
+              style={{
+                padding: "10px 14px",
+                borderRadius: "22px",
+                border: selectedLessonSubject === subject
+                  ? "2px solid var(--accent, #2563eb)"
+                  : "1px solid var(--border, #dbe2ea)",
+                background: selectedLessonSubject === subject
+                  ? "var(--selected-bg, #eaf2ff)"
+                  : "var(--card-bg, #ffffff)",
+                color: "var(--text-color, inherit)",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              {subject}
+            </button>
+          ))}
+        </div>
+
+        <div style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "10px",
+          marginTop: "27px",
+          marginBottom: "14px"
+        }}>
+          <h3 style={{ margin: 0 }}>Available lessons</h3>
+          <span style={{
+            fontSize: "12px",
+            opacity: 0.7
+          }}>
+            {visibleLessons.length} lessons
+          </span>
+        </div>
+
+        {visibleLessons.length > 0 ? (
+          <div style={{
+            display: "grid",
+            gap: "12px"
+          }}>
+            {visibleLessons.map(lesson => {
+              const completed = isLessonCompleted(lesson);
+
+              return (
+                <article
+                  className="feature-card"
+                  key={lesson.id}
+                  onClick={() => setActiveLessonId(lesson.id)}
+                  style={{
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "13px"
+                  }}
+                >
+                  <div className="feature-icon" style={{ flexShrink: 0 }}>
+                    {completed
+                      ? <CheckCircle2 size={23} />
+                      : <BookOpen size={23} />}
+                  </div>
+
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{
+                      fontSize: "11px",
+                      color: "var(--accent, #2563eb)",
+                      fontWeight: 700
+                    }}>
+                      {lesson.subject}
+                    </span>
+
+                    <h3 style={{
+                      margin: "5px 0",
+                      fontSize: "16px"
+                    }}>
+                      {lesson.title}
+                    </h3>
+
+                    <p style={{
+                      fontSize: "12px",
+                      margin: 0
+                    }}>
+                      {completed ? "Completed" : "Not completed"}
+                    </p>
+                  </div>
+
+                  <ChevronRight size={20} />
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="feature-card" style={{ textAlign: "center" }}>
+            <BookOpen size={32} />
+            <h3>No prepared lessons yet</h3>
+            <p>
+              We haven't added notes for this subject yet.
+              More lessons will be added to the library.
+            </p>
+          </div>
+        )}
+
+        <div className="feature-card" style={{ marginTop: "24px" }}>
+          <h3>Your lesson progress</h3>
+
+          <p>
+            {completedLessons.length} lesson
+            {completedLessons.length === 1 ? "" : "s"} completed in this profile.
+          </p>
+
+          <div style={{
+            height: "9px",
+            borderRadius: "10px",
+            background: "var(--border, #dbe2ea)",
+            overflow: "hidden",
+            marginTop: "12px"
+          }}>
+            <div style={{
+              height: "100%",
+              width: `${
+                profileLessons.length
+                  ? Math.min(
+                      100,
+                      (profileLessons.filter(isLessonCompleted).length /
+                        profileLessons.length) * 100
+                    )
+                  : 0
+              }%`,
+              background: "var(--accent, #2563eb)",
+              borderRadius: "10px"
+            }} />
+          </div>
+
+          <p style={{
+            fontSize: "12px",
+            marginTop: "9px"
+          }}>
+            {profileLessons.filter(isLessonCompleted).length} of {profileLessons.length} available lessons completed.
+          </p>
+        </div>
+      </section>
+    );
+  };
+
+  /* ---------------- PARENT REVIEW ---------------- */
 
   const renderParentReview = () => {
     const totalQuizzes = profiles.reduce(
@@ -785,7 +1581,11 @@ function App() {
       (total, profile) =>
         total +
         Object.values(profile.selectedSubjectsByClass || {})
-          .reduce((count, subjects) => count + (Array.isArray(subjects) ? subjects.length : 0), 0),
+          .reduce(
+            (count, subjects) =>
+              count + (Array.isArray(subjects) ? subjects.length : 0),
+            0
+          ),
       0
     );
 
@@ -924,9 +1724,7 @@ function App() {
 
                   <button
                     onClick={() =>
-                      setExpandedReviewId(
-                        isExpanded ? null : profile.id
-                      )
+                      setExpandedReviewId(isExpanded ? null : profile.id)
                     }
                     aria-label={
                       isExpanded
@@ -945,7 +1743,9 @@ function App() {
                       cursor: "pointer"
                     }}
                   >
-                    {isExpanded ? <ChevronUp size={19} /> : <ChevronDown size={19} />}
+                    {isExpanded
+                      ? <ChevronUp size={19} />
+                      : <ChevronDown size={19} />}
                   </button>
                 </div>
 
@@ -1216,9 +2016,7 @@ function App() {
                                   fontSize: "12px",
                                   opacity: 0.7
                                 }}>
-                                  <span>
-                                    {result.date || "Date not recorded"}
-                                  </span>
+                                  <span>{result.date || "Date not recorded"}</span>
                                   <span>
                                     {percentage === null
                                       ? "Percentage unavailable"
@@ -1283,6 +2081,8 @@ function App() {
     );
   };
 
+  /* ---------------- OTHER MODULES ---------------- */
+
   const renderModulePage = () => {
     const currentModule = learningModules.find(
       module => module.title === activePage
@@ -1296,7 +2096,6 @@ function App() {
       "AI Tutor": "Get help understanding subjects, asking questions and learning new concepts.",
       "Spelling Bee": "Practise spelling, improve your vocabulary and learn the meanings of words.",
       "Study Planner": "Organise your study activities and keep track of your learning tasks.",
-      "Lesson Notes": "Access lesson materials and study notes for your selected subjects.",
       "Quiz & CBT": "Test your understanding with quizzes and computer-based practice.",
       "Flashcards": "Create and review flashcards to help you remember important information.",
       "PDF Reader": "Open and read your learning documents in one place.",
@@ -1331,24 +2130,93 @@ function App() {
           {descriptions[activePage]}
         </p>
 
-        <div className="feature-card" style={{
-          marginTop: "24px",
-          cursor: "default"
-        }}>
-          <div className="feature-icon">
-            <Icon size={30} />
+        {activePage === "My Learning" ? (
+          <>
+            <div className="feature-card" style={{ marginTop: "22px" }}>
+              <h3>Your current subjects</h3>
+              <p>{selectedClass}</p>
+
+              {selectedSubjects.length === 0 ? (
+                <p>No subjects selected yet.</p>
+              ) : (
+                <div style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                  marginTop: "12px"
+                }}>
+                  {selectedSubjects.map(subject => (
+                    <span key={subject} style={{
+                      padding: "8px 11px",
+                      borderRadius: "18px",
+                      background: "var(--selected-bg, #eaf2ff)",
+                      fontSize: "13px"
+                    }}>
+                      {subject}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              <button
+                onClick={() => navigateTo("Departments")}
+                style={{
+                  marginTop: "17px",
+                  padding: "11px 14px",
+                  border: "1px solid var(--border, #dbe2ea)",
+                  borderRadius: "9px",
+                  background: "var(--card-bg, #ffffff)",
+                  color: "var(--text-color, inherit)",
+                  fontWeight: 700,
+                  cursor: "pointer"
+                }}
+              >
+                Manage Subjects
+              </button>
+            </div>
+
+            <div className="feature-card" style={{ marginTop: "15px" }}>
+              <h3>Completed lessons</h3>
+              <p>{completedLessons.length} lessons completed.</p>
+              <button
+                onClick={openLessonNotes}
+                style={{
+                  marginTop: "12px",
+                  padding: "12px 15px",
+                  border: "none",
+                  borderRadius: "9px",
+                  background: "var(--accent, #2563eb)",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  cursor: "pointer"
+                }}
+              >
+                Continue Learning <ArrowRight size={16} />
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="feature-card" style={{
+            marginTop: "24px",
+            cursor: "default"
+          }}>
+            <div className="feature-icon">
+              <Icon size={30} />
+            </div>
+
+            <h3>{activePage} workspace</h3>
+
+            <p>
+              This page is ready for its dedicated learning features.
+              We will connect its actual functionality as we build each module.
+            </p>
           </div>
-
-          <h3>{activePage} workspace</h3>
-
-          <p>
-            This page is ready for its dedicated learning features.
-            We will connect its actual functionality as we build each module.
-          </p>
-        </div>
+        )}
       </section>
     );
   };
+
+  /* ---------------- MAIN DISPLAY ---------------- */
 
   return (
     <main>
@@ -1401,27 +2269,44 @@ function App() {
 
       {menuOpen && activeProfile && (
         <nav className="mobile-menu">
-          <a href="#" onClick={() => navigateTo("Dashboard")}>Dashboard</a>
+          <a href="#" onClick={event => {
+            event.preventDefault();
+            navigateTo("Dashboard");
+          }}>
+            Dashboard
+          </a>
 
           {learningModules.map(module => (
             <a
               href="#"
               key={module.title}
-              onClick={() => navigateTo(module.title as Page)}
+              onClick={event => {
+                event.preventDefault();
+                navigateTo(module.title as Page);
+              }}
             >
               {module.title}
             </a>
           ))}
 
-          <a href="#" onClick={() => navigateTo("Parent Review")}>
+          <a href="#" onClick={event => {
+            event.preventDefault();
+            navigateTo("Parent Review");
+          }}>
             Parent Review
           </a>
 
-          <a href="#" onClick={switchUser}>Switch User</a>
+          <a href="#" onClick={event => {
+            event.preventDefault();
+            switchUser();
+          }}>
+            Switch User
+          </a>
 
           <a
             href="#"
-            onClick={() => {
+            onClick={event => {
+              event.preventDefault();
               navigateTo("Dashboard");
               setTimeout(() => {
                 document.getElementById("examinations")?.scrollIntoView({
@@ -1495,7 +2380,12 @@ function App() {
                 <a
                   className="start-button"
                   href="#dashboard"
-                  onClick={() => navigateTo("Dashboard")}
+                  onClick={event => {
+                    event.preventDefault();
+                    document.getElementById("dashboard")?.scrollIntoView({
+                      behavior: "smooth"
+                    });
+                  }}
                 >
                   Start Learning <ArrowRight size={17} />
                 </a>
@@ -1654,7 +2544,9 @@ function App() {
                 ? renderDepartments()
                 : activePage === "Parent Review"
                   ? renderParentReview()
-                  : renderModulePage()}
+                  : activePage === "Lesson Notes"
+                    ? renderLessonNotes()
+                    : renderModulePage()}
             </>
           )}
         </>
