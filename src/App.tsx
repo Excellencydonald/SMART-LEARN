@@ -18,7 +18,14 @@ import {
   CheckCircle2,
   BookOpenCheck,
   ArrowLeft,
-  Home
+  Home,
+  UserRound,
+  Users,
+  Plus,
+  LogOut,
+  Trash2,
+  ChevronRight,
+  BarChart3
 } from "lucide-react";
 
 type Theme = "light" | "dark";
@@ -34,7 +41,26 @@ type Page =
   | "Quiz & CBT"
   | "Flashcards"
   | "PDF Reader"
-  | "My Learning";
+  | "My Learning"
+  | "Parent Review";
+
+type Profile = {
+  id: string;
+  name: string;
+  schoolLevel: SchoolLevel;
+  selectedClass: string;
+  selectedSubjectsByClass: Record<string, string[]>;
+  completedLessons: string[];
+  quizResults: {
+    subject: string;
+    score: number;
+    total: number;
+    date: string;
+  }[];
+};
+
+const PROFILES_KEY = "sl-profiles-v1";
+const LEGACY_SUBJECTS_KEY = "sl-subject-selections";
 
 const learningModules = [
   {
@@ -141,7 +167,6 @@ const subjectLists: Record<SchoolLevel, string[]> = {
     "Religious Studies",
     "National Values"
   ],
-
   JSS: [
     "English Studies",
     "Mathematics",
@@ -160,7 +185,6 @@ const subjectLists: Record<SchoolLevel, string[]> = {
     "Islamic Religious Studies",
     "Security Education"
   ],
-
   SSS: [
     "English Language",
     "Mathematics",
@@ -186,30 +210,67 @@ const subjectLists: Record<SchoolLevel, string[]> = {
   ]
 };
 
-function App() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [activePage, setActivePage] = useState<Page>("Dashboard");
+function createId() {
+  return crypto.randomUUID?.() ||
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
 
+function loadProfiles(): Profile[] {
+  try {
+    const saved = localStorage.getItem(PROFILES_KEY);
+
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) return parsed;
+    }
+
+    // Migrate the previous single-user subject selections.
+    const oldSubjects = localStorage.getItem(LEGACY_SUBJECTS_KEY);
+
+    if (oldSubjects) {
+      const parsedSubjects = JSON.parse(oldSubjects);
+
+      if (
+        parsedSubjects &&
+        typeof parsedSubjects === "object" &&
+        Object.keys(parsedSubjects).length > 0
+      ) {
+        return [{
+          id: createId(),
+          name: "Student 1",
+          schoolLevel: "Primary",
+          selectedClass: "Primary 1",
+          selectedSubjectsByClass: parsedSubjects,
+          completedLessons: [],
+          quizResults: []
+        }];
+      }
+    }
+
+    return [];
+  } catch {
+    return [];
+  }
+}
+
+function App() {
   const [theme, setTheme] = useState<Theme>(() => {
-    const saved = localStorage.getItem("sl-theme");
-    return saved === "dark" ? "dark" : "light";
+    return localStorage.getItem("sl-theme") === "dark"
+      ? "dark"
+      : "light";
   });
 
-  const [selectedLevel, setSelectedLevel] =
-    useState<SchoolLevel>("Primary");
+  const [profiles, setProfiles] = useState<Profile[]>(loadProfiles);
+  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
+  const [activePage, setActivePage] = useState<Page>("Dashboard");
 
-  const [selectedClass, setSelectedClass] =
-    useState("Primary 1");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [showAddProfile, setShowAddProfile] = useState(false);
+  const [newProfileName, setNewProfileName] = useState("");
 
-  const [selectedSubjectsByClass, setSelectedSubjectsByClass] =
-    useState<Record<string, string[]>>(() => {
-      try {
-        const saved = localStorage.getItem("sl-subject-selections");
-        return saved ? JSON.parse(saved) : {};
-      } catch {
-        return {};
-      }
-    });
+  const activeProfile = profiles.find(
+    profile => profile.id === activeProfileId
+  );
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -217,11 +278,8 @@ function App() {
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem(
-      "sl-subject-selections",
-      JSON.stringify(selectedSubjectsByClass)
-    );
-  }, [selectedSubjectsByClass]);
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  }, [profiles]);
 
   const toggleTheme = () => {
     setTheme(current =>
@@ -235,39 +293,326 @@ function App() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const changeLevel = (level: SchoolLevel) => {
-    setSelectedLevel(level);
-    setSelectedClass(classes[level][0]);
+  const selectProfile = (id: string) => {
+    setActiveProfileId(id);
+    setActivePage("Dashboard");
+    setShowAddProfile(false);
+    setMenuOpen(false);
   };
+
+  const switchUser = () => {
+    setActiveProfileId(null);
+    setActivePage("Dashboard");
+    setMenuOpen(false);
+    setShowAddProfile(false);
+    setNewProfileName("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const addProfile = () => {
+    const name = newProfileName.trim();
+
+    if (!name) return;
+
+    const newProfile: Profile = {
+      id: createId(),
+      name,
+      schoolLevel: "Primary",
+      selectedClass: "Primary 1",
+      selectedSubjectsByClass: {},
+      completedLessons: [],
+      quizResults: []
+    };
+
+    setProfiles(previous => [...previous, newProfile]);
+    setNewProfileName("");
+    setShowAddProfile(false);
+    selectProfile(newProfile.id);
+  };
+
+  const deleteProfile = (id: string) => {
+    const profile = profiles.find(item => item.id === id);
+    if (!profile) return;
+
+    const confirmed = window.confirm(
+      `Delete the profile for ${profile.name}? Their locally saved learning data will also be deleted.`
+    );
+
+    if (!confirmed) return;
+
+    setProfiles(previous =>
+      previous.filter(item => item.id !== id)
+    );
+
+    if (activeProfileId === id) {
+      setActiveProfileId(null);
+    }
+  };
+
+  const updateActiveProfile = (updates: Partial<Profile>) => {
+    if (!activeProfileId) return;
+
+    setProfiles(previous =>
+      previous.map(profile =>
+        profile.id === activeProfileId
+          ? { ...profile, ...updates }
+          : profile
+      )
+    );
+  };
+
+  const changeLevel = (level: SchoolLevel) => {
+    updateActiveProfile({
+      schoolLevel: level,
+      selectedClass: classes[level][0]
+    });
+  };
+
+  const selectedLevel = activeProfile?.schoolLevel || "Primary";
+  const selectedClass = activeProfile?.selectedClass || "Primary 1";
 
   const classKey = `${selectedLevel}-${selectedClass}`;
 
   const selectedSubjects =
-    selectedSubjectsByClass[classKey] || [];
+    activeProfile?.selectedSubjectsByClass?.[classKey] || [];
 
   const availableSubjects = subjectLists[selectedLevel];
 
   const toggleSubject = (subject: string) => {
-    setSelectedSubjectsByClass(previous => {
-      const current = previous[classKey] || [];
+    if (!activeProfile) return;
 
-      const updated = current.includes(subject)
-        ? current.filter(item => item !== subject)
-        : [...current, subject];
+    const current =
+      activeProfile.selectedSubjectsByClass[classKey] || [];
 
-      return {
-        ...previous,
+    const updated = current.includes(subject)
+      ? current.filter(item => item !== subject)
+      : [...current, subject];
+
+    updateActiveProfile({
+      selectedSubjectsByClass: {
+        ...activeProfile.selectedSubjectsByClass,
         [classKey]: updated
-      };
+      }
     });
   };
 
   const removeAllSubjects = () => {
-    setSelectedSubjectsByClass(previous => ({
-      ...previous,
-      [classKey]: []
-    }));
+    if (!activeProfile) return;
+
+    updateActiveProfile({
+      selectedSubjectsByClass: {
+        ...activeProfile.selectedSubjectsByClass,
+        [classKey]: []
+      }
+    });
   };
+
+  const renderProfileSelection = () => (
+    <section className="dashboard" style={{
+      maxWidth: "850px",
+      margin: "0 auto",
+      paddingTop: "55px",
+      paddingBottom: "60px"
+    }}>
+      <div style={{ textAlign: "center", marginBottom: "32px" }}>
+        <div className="brand-icon" style={{
+          margin: "0 auto 18px",
+          width: "65px",
+          height: "65px",
+          fontSize: "30px"
+        }}>
+          S
+        </div>
+
+        <span className="eyebrow">WELCOME TO SMART LEARN</span>
+        <h1 style={{ marginTop: "12px" }}>Choose Profile</h1>
+
+        <p className="section-description">
+          Who is learning today?
+        </p>
+      </div>
+
+      {profiles.length > 0 && (
+        <div className="feature-grid">
+          {profiles.map(profile => (
+            <article
+              className="feature-card"
+              key={profile.id}
+              onClick={() => selectProfile(profile.id)}
+              style={{
+                cursor: "pointer",
+                position: "relative"
+              }}
+            >
+              <div className="feature-icon">
+                <UserRound size={27} />
+              </div>
+
+              <h3>{profile.name}</h3>
+
+              <p>
+                {profile.schoolLevel} · {profile.selectedClass}
+              </p>
+
+              <div style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginTop: "16px"
+              }}>
+                <span style={{
+                  color: "var(--accent, #2563eb)",
+                  fontWeight: 700,
+                  fontSize: "13px"
+                }}>
+                  Select profile
+                </span>
+
+                <ChevronRight size={18} />
+              </div>
+
+              <button
+                aria-label={`Delete ${profile.name} profile`}
+                title="Delete profile"
+                onClick={event => {
+                  event.stopPropagation();
+                  deleteProfile(profile.id);
+                }}
+                style={{
+                  position: "absolute",
+                  top: "12px",
+                  right: "12px",
+                  border: "none",
+                  background: "transparent",
+                  color: "#dc4545",
+                  cursor: "pointer",
+                  padding: "7px"
+                }}
+              >
+                <Trash2 size={17} />
+              </button>
+            </article>
+          ))}
+        </div>
+      )}
+
+      {profiles.length === 0 && !showAddProfile && (
+        <div className="feature-card" style={{
+          textAlign: "center",
+          marginBottom: "18px"
+        }}>
+          <Users size={35} />
+          <h3>No profiles yet</h3>
+          <p>Create a student profile to get started.</p>
+        </div>
+      )}
+
+      {showAddProfile ? (
+        <div className="feature-card" style={{ marginTop: "20px" }}>
+          <h3>Create Student Profile</h3>
+
+          <p>Enter the student's name to create their learning space.</p>
+
+          <input
+            autoFocus
+            type="text"
+            value={newProfileName}
+            onChange={event => setNewProfileName(event.target.value)}
+            onKeyDown={event => {
+              if (event.key === "Enter") addProfile();
+            }}
+            placeholder="Enter student's name"
+            maxLength={50}
+            style={{
+              width: "100%",
+              boxSizing: "border-box",
+              padding: "14px",
+              marginTop: "12px",
+              borderRadius: "10px",
+              border: "1px solid var(--border, #dbe2ea)",
+              background: "var(--card-bg, #ffffff)",
+              color: "var(--text-color, inherit)",
+              fontSize: "15px"
+            }}
+          />
+
+          <div style={{
+            display: "flex",
+            gap: "10px",
+            flexWrap: "wrap",
+            marginTop: "14px"
+          }}>
+            <button
+              onClick={addProfile}
+              disabled={!newProfileName.trim()}
+              style={{
+                padding: "12px 18px",
+                border: "none",
+                borderRadius: "10px",
+                background: "var(--accent, #2563eb)",
+                color: "white",
+                fontWeight: 700,
+                cursor: "pointer",
+                opacity: newProfileName.trim() ? 1 : 0.5
+              }}
+            >
+              Create Profile
+            </button>
+
+            <button
+              onClick={() => {
+                setShowAddProfile(false);
+                setNewProfileName("");
+              }}
+              style={{
+                padding: "12px 18px",
+                border: "1px solid var(--border, #dbe2ea)",
+                borderRadius: "10px",
+                background: "var(--card-bg, #ffffff)",
+                color: "var(--text-color, inherit)",
+                fontWeight: 700,
+                cursor: "pointer"
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button
+          onClick={() => setShowAddProfile(true)}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: "10px",
+            width: "100%",
+            padding: "17px",
+            marginTop: "20px",
+            borderRadius: "13px",
+            border: "1px dashed var(--accent, #2563eb)",
+            background: "var(--card-bg, #ffffff)",
+            color: "var(--accent, #2563eb)",
+            fontSize: "15px",
+            fontWeight: 700,
+            cursor: "pointer"
+          }}
+        >
+          <Plus size={20} />
+          Add Profile
+        </button>
+      )}
+
+      <p style={{
+        textAlign: "center",
+        fontSize: "12px",
+        opacity: 0.65,
+        marginTop: "25px"
+      }}>
+        Profiles and learning information are saved on this device.
+      </p>
+    </section>
+  );
 
   const renderDepartments = () => (
     <section className="dashboard">
@@ -340,7 +685,9 @@ function App() {
         <select
           id="class-select"
           value={selectedClass}
-          onChange={event => setSelectedClass(event.target.value)}
+          onChange={event =>
+            updateActiveProfile({ selectedClass: event.target.value })
+          }
           style={{
             width: "100%",
             padding: "14px",
@@ -533,16 +880,122 @@ function App() {
             ))}
           </div>
         )}
+      </div>
+    </section>
+  );
 
-        <p style={{
-          fontSize: "12px",
-          opacity: 0.65,
-          marginTop: "18px",
-          marginBottom: 0
-        }}>
-          Your selections are saved automatically on this device.
+  const renderParentReview = () => (
+    <section className="dashboard">
+      <div style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        marginBottom: "10px"
+      }}>
+        <Users size={28} />
+        <h2>Parent Review</h2>
+      </div>
+
+      <p className="section-description">
+        Review the learning profiles saved on this device.
+      </p>
+
+      <div className="feature-card" style={{ marginTop: "22px" }}>
+        <div className="feature-icon">
+          <BarChart3 size={25} />
+        </div>
+        <h3>Family overview</h3>
+        <p>
+          {profiles.length} student profile{profiles.length === 1 ? "" : "s"} on this device.
         </p>
       </div>
+
+      {profiles.map(profile => {
+        const subjectCount = Object.values(
+          profile.selectedSubjectsByClass || {}
+        ).reduce((total, subjects) => total + subjects.length, 0);
+
+        return (
+          <div
+            className="feature-card"
+            key={profile.id}
+            style={{ marginTop: "15px" }}
+          >
+            <div style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px"
+            }}>
+              <div className="feature-icon">
+                <UserRound size={23} />
+              </div>
+
+              <div>
+                <h3 style={{ margin: 0 }}>{profile.name}</h3>
+                <p style={{ margin: "5px 0 0" }}>
+                  {profile.schoolLevel} · {profile.selectedClass}
+                </p>
+              </div>
+            </div>
+
+            <div style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+              gap: "8px",
+              marginTop: "20px"
+            }}>
+              {[
+                { label: "Subjects", value: subjectCount },
+                { label: "Lessons", value: profile.completedLessons?.length || 0 },
+                { label: "Quizzes", value: profile.quizResults?.length || 0 }
+              ].map(item => (
+                <div
+                  key={item.label}
+                  style={{
+                    padding: "12px 5px",
+                    textAlign: "center",
+                    borderRadius: "10px",
+                    background: "var(--selected-bg, #eaf2ff)"
+                  }}
+                >
+                  <strong style={{ display: "block", fontSize: "20px" }}>
+                    {item.value}
+                  </strong>
+                  <span style={{ fontSize: "11px", opacity: 0.75 }}>
+                    {item.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ marginTop: "17px" }}>
+              <h4 style={{ marginBottom: "8px" }}>Quiz history</h4>
+
+              {profile.quizResults?.length ? (
+                profile.quizResults.map((result, index) => (
+                  <p key={index} style={{ fontSize: "13px" }}>
+                    {result.subject}: {result.score}/{result.total}
+                    {result.date ? ` · ${result.date}` : ""}
+                  </p>
+                ))
+              ) : (
+                <p style={{ fontSize: "13px", opacity: 0.7 }}>
+                  No quiz results recorded yet.
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      })}
+
+      <p style={{
+        fontSize: "12px",
+        opacity: 0.65,
+        marginTop: "20px"
+      }}>
+        Parent Review is available to anyone who can use this device.
+        It does not have a password or PIN.
+      </p>
     </section>
   );
 
@@ -606,7 +1059,7 @@ function App() {
 
           <p>
             This page is ready for its dedicated learning features.
-            We will build and connect its actual functionality step by step.
+            We will connect its actual functionality as we build each module.
           </p>
         </div>
       </section>
@@ -618,7 +1071,9 @@ function App() {
       <header className="topbar">
         <div
           className="brand"
-          onClick={() => navigateTo("Dashboard")}
+          onClick={() => {
+            if (activeProfile) navigateTo("Dashboard");
+          }}
           style={{ cursor: "pointer" }}
         >
           <div className="brand-icon">S</div>
@@ -629,6 +1084,17 @@ function App() {
         </div>
 
         <div className="header-actions">
+          {activeProfile && (
+            <button
+              className="theme-button"
+              onClick={switchUser}
+              aria-label="Switch user"
+              title="Switch User"
+            >
+              <Users size={19} />
+            </button>
+          )}
+
           <button
             className="theme-button"
             onClick={toggleTheme}
@@ -641,17 +1107,19 @@ function App() {
             )}
           </button>
 
-          <button
-            className="menu-button"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle menu"
-          >
-            {menuOpen ? <X size={22} /> : <Menu size={22} />}
-          </button>
+          {activeProfile && (
+            <button
+              className="menu-button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label="Toggle menu"
+            >
+              {menuOpen ? <X size={22} /> : <Menu size={22} />}
+            </button>
+          )}
         </div>
       </header>
 
-      {menuOpen && (
+      {menuOpen && activeProfile && (
         <nav className="mobile-menu">
           <a href="#" onClick={() => navigateTo("Dashboard")}>
             Dashboard
@@ -666,6 +1134,14 @@ function App() {
               {module.title}
             </a>
           ))}
+
+          <a href="#" onClick={() => navigateTo("Parent Review")}>
+            Parent Review
+          </a>
+
+          <a href="#" onClick={switchUser}>
+            Switch User
+          </a>
 
           <a
             href="#"
@@ -683,166 +1159,226 @@ function App() {
         </nav>
       )}
 
-      {activePage === "Dashboard" ? (
-        <>
-          <section className="welcome">
-            <span className="eyebrow">WELCOME TO SMART LEARN</span>
-
-            <h1>
-              Learn at your <span>pace.</span>
-            </h1>
-
-            <p>Your journey to smarter learning starts here.</p>
-
-            <a
-              className="start-button"
-              href="#dashboard"
-              onClick={() => navigateTo("Dashboard")}
-            >
-              Start Learning <ArrowRight size={17} />
-            </a>
-          </section>
-
-          <section className="dashboard" id="dashboard">
-            <h2>Your Learning Dashboard</h2>
-
-            <p className="section-description">
-              Everything you need to make learning easier.
-            </p>
-
-            <div className="feature-grid" id="learning">
-              {learningModules.map(module => {
-                const Icon = module.icon;
-
-                return (
-                  <article
-                    className="feature-card"
-                    key={module.title}
-                    onClick={() => navigateTo(module.title as Page)}
-                    style={{ cursor: "pointer" }}
-                  >
-                    <div className="feature-icon">
-                      <Icon size={24} strokeWidth={1.9} />
-                    </div>
-
-                    <h3>{module.title}</h3>
-                    <p>{module.description}</p>
-
-                    <span style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      marginTop: "8px",
-                      color: "var(--accent, #2563eb)",
-                      fontSize: "13px",
-                      fontWeight: 600
-                    }}>
-                      Open module <ArrowRight size={14} />
-                    </span>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
-
-          <section
-            className="dashboard examination-section"
-            id="examinations"
-          >
-            <h2>Examination Centre</h2>
-
-            <p className="section-description">
-              Prepare for your examinations with practice and revision.
-            </p>
-
-            <div className="feature-grid">
-              {examinations.map(exam => (
-                <article
-                  className="feature-card exam-card"
-                  key={exam.title}
-                >
-                  <div className="exam-logo">
-                    {exam.image ? (
-                      <img
-                        src={exam.image}
-                        alt={`${exam.title} official logo`}
-                        className="exam-logo-image"
-                        loading="lazy"
-                        onError={event => {
-                          event.currentTarget.style.display = "none";
-                        }}
-                      />
-                    ) : (
-                      <div className="gce-text-logo">
-                        <GraduationCap size={32} />
-                        <strong>GCE</strong>
-                      </div>
-                    )}
-                  </div>
-
-                  <h3>{exam.title}</h3>
-                  <p>{exam.description}</p>
-                </article>
-              ))}
-            </div>
-          </section>
-
-          <section className="closing">
-            <h2>Keep learning. Keep growing.</h2>
-            <p>SMART LEARN • Education for everyone</p>
-          </section>
-        </>
+      {!activeProfile ? (
+        renderProfileSelection()
       ) : (
         <>
           <div style={{
-            padding: "20px 5%",
-            maxWidth: "1100px",
-            margin: "0 auto"
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            flexWrap: "wrap",
+            padding: "12px 5%",
+            borderBottom: "1px solid var(--border, #dbe2ea)"
           }}>
-            <button
-              onClick={() => navigateTo("Dashboard")}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "11px 16px",
-                borderRadius: "10px",
-                border: "1px solid var(--border, #dbe2ea)",
-                background: "var(--card-bg, #ffffff)",
-                color: "var(--text-color, inherit)",
-                fontWeight: 700,
-                cursor: "pointer"
-              }}
-            >
-              <ArrowLeft size={18} />
-              Back to Dashboard
-            </button>
+            <div style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "9px"
+            }}>
+              <UserRound size={18} />
+              <span style={{ fontSize: "13px" }}>
+                Learning as <strong>{activeProfile.name}</strong>
+              </span>
+            </div>
 
             <button
-              onClick={() => navigateTo("Dashboard")}
-              aria-label="Home"
+              onClick={switchUser}
               style={{
-                float: "right",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "7px",
-                padding: "11px 14px",
-                borderRadius: "10px",
                 border: "1px solid var(--border, #dbe2ea)",
                 background: "var(--card-bg, #ffffff)",
                 color: "var(--text-color, inherit)",
+                borderRadius: "9px",
+                padding: "9px 12px",
                 fontWeight: 700,
                 cursor: "pointer"
               }}
             >
-              <Home size={17} />
-              Home
+              <LogOut size={16} />
+              Switch User
             </button>
           </div>
 
-          {activePage === "Departments"
-            ? renderDepartments()
-            : renderModulePage()}
+          {activePage === "Dashboard" ? (
+            <>
+              <section className="welcome">
+                <span className="eyebrow">WELCOME TO SMART LEARN</span>
+
+                <h1>
+                  Learn at your <span>pace.</span>
+                </h1>
+
+                <p>
+                  Welcome, {activeProfile.name}. Your learning journey starts here.
+                </p>
+
+                <a
+                  className="start-button"
+                  href="#dashboard"
+                  onClick={() => navigateTo("Dashboard")}
+                >
+                  Start Learning <ArrowRight size={17} />
+                </a>
+              </section>
+
+              <section className="dashboard" id="dashboard">
+                <h2>Your Learning Dashboard</h2>
+
+                <p className="section-description">
+                  Everything you need to make learning easier.
+                </p>
+
+                <div className="feature-grid" id="learning">
+                  {learningModules.map(module => {
+                    const Icon = module.icon;
+
+                    return (
+                      <article
+                        className="feature-card"
+                        key={module.title}
+                        onClick={() => navigateTo(module.title as Page)}
+                        style={{ cursor: "pointer" }}
+                      >
+                        <div className="feature-icon">
+                          <Icon size={24} strokeWidth={1.9} />
+                        </div>
+
+                        <h3>{module.title}</h3>
+                        <p>{module.description}</p>
+                      </article>
+                    );
+                  })}
+                </div>
+
+                <div
+                  className="feature-card"
+                  onClick={() => navigateTo("Parent Review")}
+                  style={{
+                    marginTop: "22px",
+                    cursor: "pointer"
+                  }}
+                >
+                  <div className="feature-icon">
+                    <Users size={25} />
+                  </div>
+                  <h3>Parent Review</h3>
+                  <p>Review learning profiles and their recorded progress.</p>
+                  <span style={{
+                    color: "var(--accent, #2563eb)",
+                    fontSize: "13px",
+                    fontWeight: 700
+                  }}>
+                    Open Parent Review <ArrowRight size={14} />
+                  </span>
+                </div>
+              </section>
+
+              <section
+                className="dashboard examination-section"
+                id="examinations"
+              >
+                <h2>Examination Centre</h2>
+
+                <p className="section-description">
+                  Prepare for your examinations with practice and revision.
+                </p>
+
+                <div className="feature-grid">
+                  {examinations.map(exam => (
+                    <article
+                      className="feature-card exam-card"
+                      key={exam.title}
+                    >
+                      <div className="exam-logo">
+                        {exam.image ? (
+                          <img
+                            src={exam.image}
+                            alt={`${exam.title} official logo`}
+                            className="exam-logo-image"
+                            loading="lazy"
+                            onError={event => {
+                              event.currentTarget.style.display = "none";
+                            }}
+                          />
+                        ) : (
+                          <div className="gce-text-logo">
+                            <GraduationCap size={32} />
+                            <strong>GCE</strong>
+                          </div>
+                        )}
+                      </div>
+
+                      <h3>{exam.title}</h3>
+                      <p>{exam.description}</p>
+                    </article>
+                  ))}
+                </div>
+              </section>
+
+              <section className="closing">
+                <h2>Keep learning. Keep growing.</h2>
+                <p>SMART LEARN • Education for everyone</p>
+              </section>
+            </>
+          ) : (
+            <>
+              <div style={{
+                padding: "20px 5%",
+                maxWidth: "1100px",
+                margin: "0 auto"
+              }}>
+                <button
+                  onClick={() => navigateTo("Dashboard")}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "11px 16px",
+                    borderRadius: "10px",
+                    border: "1px solid var(--border, #dbe2ea)",
+                    background: "var(--card-bg, #ffffff)",
+                    color: "var(--text-color, inherit)",
+                    fontWeight: 700,
+                    cursor: "pointer"
+                  }}
+                >
+                  <ArrowLeft size={18} />
+                  Back to Dashboard
+                </button>
+
+                <button
+                  onClick={() => navigateTo("Dashboard")}
+                  aria-label="Home"
+                  style={{
+                    float: "right",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "7px",
+                    padding: "11px 14px",
+                    borderRadius: "10px",
+                    border: "1px solid var(--border, #dbe2ea)",
+                    background: "var(--card-bg, #ffffff)",
+                    color: "var(--text-color, inherit)",
+                    fontWeight: 700,
+                    cursor: "pointer"
+                  }}
+                >
+                  <Home size={17} />
+                  Home
+                </button>
+              </div>
+
+              {activePage === "Departments"
+                ? renderDepartments()
+                : activePage === "Parent Review"
+                  ? renderParentReview()
+                  : renderModulePage()}
+            </>
+          )}
         </>
       )}
 
