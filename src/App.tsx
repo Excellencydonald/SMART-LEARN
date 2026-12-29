@@ -1,51 +1,49 @@
+
 import { useEffect, useState } from "react";
 import {
-  BrainCircuit,
-  SpellCheck,
-  CalendarDays,
-  GraduationCap,
-  BookOpen,
-  ClipboardCheck,
-  Layers,
-  FileText,
-  Menu,
-  X,
-  Moon,
-  Sun,
-  ArrowRight,
-  BookMarked,
-  CheckCircle2,
-  BookOpenCheck,
-  ArrowLeft,
-  Home,
-  UserRound,
-  Users,
-  Plus,
-  LogOut,
-  Trash2,
-  ChevronRight,
-  BarChart3,
-  ChevronDown,
-  ChevronUp,
-  Award,
-  BookCheck
+  BrainCircuit, SpellCheck, CalendarDays, GraduationCap,
+  BookOpen, ClipboardCheck, Layers, FileText, Menu, X,
+  Moon, Sun, ArrowRight, BookMarked, CheckCircle2,
+  BookOpenCheck, ArrowLeft, Home, Users, Plus, Trash2,
+  UserRound, ChevronDown, ChevronLeft, ChevronRight,
+  RotateCw, Volume2, Send, Trophy, Clock, Target,
+  Download, Upload, Pencil, CircleCheck, CircleX,
+  Library, NotebookPen, GraduationCap as Cap
 } from "lucide-react";
 
 type Theme = "light" | "dark";
 type SchoolLevel = "Primary" | "JSS" | "SSS";
-
 type Page =
-  | "Dashboard"
-  | "AI Tutor"
-  | "Spelling Bee"
-  | "Study Planner"
-  | "Departments"
-  | "Lesson Notes"
-  | "Quiz & CBT"
-  | "Flashcards"
-  | "PDF Reader"
-  | "My Learning"
-  | "Parent Review";
+  | "Dashboard" | "AI Tutor" | "Spelling Bee" | "Study Planner"
+  | "Departments" | "Lesson Notes" | "Quiz & CBT" | "Flashcards"
+  | "PDF Reader" | "My Learning" | "Parent Review" | "Examination Centre";
+
+type QuizResult = {
+  subject: string;
+  score: number;
+  total: number;
+  date: string;
+};
+
+type Flashcard = {
+  id: string;
+  front: string;
+  back: string;
+  mastered: boolean;
+};
+
+type PlannerTask = {
+  id: string;
+  title: string;
+  subject: string;
+  dueDate: string;
+  completed: boolean;
+};
+
+type TutorMessage = {
+  role: "user" | "assistant";
+  content: string;
+};
 
 type Profile = {
   id: string;
@@ -54,12 +52,12 @@ type Profile = {
   selectedClass: string;
   selectedSubjectsByClass: Record<string, string[]>;
   completedLessons: string[];
-  quizResults: {
-    subject: string;
-    score: number;
-    total: number;
-    date: string;
-  }[];
+  quizResults: QuizResult[];
+  flashcards?: Flashcard[];
+  plannerTasks?: PlannerTask[];
+  spellingStats?: { correct: number; attempts: number };
+  tutorMessages?: TutorMessage[];
+  pdfHistory?: string[];
 };
 
 type Lesson = {
@@ -67,35 +65,26 @@ type Lesson = {
   subject: string;
   title: string;
   introduction: string;
-  sections: {
-    heading: string;
-    content: string;
-  }[];
+  sections: { heading: string; content: string }[];
   keyPoints: string[];
+};
+
+type Question = {
+  id: string;
+  subject: string;
+  difficulty: string;
+  question: string;
+  options: string[];
+  answer: number;
+  explanation: string;
 };
 
 const PROFILES_KEY = "sl-profiles-v1";
 const LEGACY_SUBJECTS_KEY = "sl-subject-selections";
+const THEME_KEY = "sl-theme";
 
-const learningModules = [
-  { title: "AI Tutor", description: "Learn with intelligent assistance.", icon: BrainCircuit },
-  { title: "Spelling Bee", description: "Improve your spelling and vocabulary.", icon: SpellCheck },
-  { title: "Study Planner", description: "Organise your study activities.", icon: CalendarDays },
-  { title: "Departments", description: "Explore classes and subjects.", icon: GraduationCap },
-  { title: "Lesson Notes", description: "Read and understand your lessons.", icon: BookOpen },
-  { title: "Quiz & CBT", description: "Test your knowledge and progress.", icon: ClipboardCheck },
-  { title: "Flashcards", description: "Revise important learning topics.", icon: Layers },
-  { title: "PDF Reader", description: "Read your study documents.", icon: FileText },
-  { title: "My Learning", description: "Continue where you stopped.", icon: BookMarked }
-];
-
-const examinations = [
-  { title: "WAEC", image: "/waec.png", description: "Practice, revise and prepare." },
-  { title: "NECO", image: "/neco.png", description: "Practice, revise and prepare." },
-  { title: "JAMB", image: "/jamb.png", description: "Practice, revise and prepare." },
-  { title: "NABTEB", image: "/nabteb.png", description: "Practice, revise and prepare." },
-  { title: "GCE", image: null, description: "General Certificate of Education." }
-];
+const AI_ENDPOINT =
+  "https://smart-learn-ai.darasimidonald28-7ba.workers.dev/api/tutor";
 
 const classes: Record<SchoolLevel, string[]> = {
   Primary: ["Primary 1", "Primary 2", "Primary 3", "Primary 4", "Primary 5", "Primary 6"],
@@ -103,7 +92,7 @@ const classes: Record<SchoolLevel, string[]> = {
   SSS: ["SSS 1", "SSS 2", "SSS 3"]
 };
 
-const subjectLists: Record<SchoolLevel, string[]> = {
+const subjects: Record<SchoolLevel, string[]> = {
   Primary: [
     "English Studies", "Mathematics", "Basic Science", "Basic Technology",
     "Social Studies", "Civic Education", "Computer Studies",
@@ -120,93 +109,52 @@ const subjectLists: Record<SchoolLevel, string[]> = {
     "Security Education"
   ],
   SSS: [
-    "English Language", "Mathematics", "Civic Education", "Computer Studies",
-    "Biology", "Chemistry", "Physics", "Further Mathematics",
-    "Agricultural Science", "Economics", "Geography", "Government",
-    "Literature in English", "Commerce", "Accounting",
-    "Christian Religious Studies", "Islamic Studies", "Visual Arts",
-    "Technical Drawing", "Food and Nutrition", "History"
+    "English Language", "Mathematics", "Civic Education",
+    "Computer Studies", "Biology", "Chemistry", "Physics",
+    "Further Mathematics", "Agricultural Science", "Economics",
+    "Geography", "Government", "Literature in English", "Commerce",
+    "Accounting", "Christian Religious Studies", "Islamic Studies",
+    "Visual Arts", "Technical Drawing", "Food and Nutrition", "History"
   ]
 };
-
-/* ---------------- LESSON LIBRARY ---------------- */
 
 const lessonLibrary: Lesson[] = [
   {
     id: "math-numbers",
     subject: "Mathematics",
     title: "Understanding Numbers",
-    introduction: "Numbers are used to count, measure and describe quantities.",
+    introduction: "Numbers are symbols used to represent quantities. Mathematics uses numbers to help us count, measure and solve everyday problems.",
     sections: [
-      {
-        heading: "Types of numbers",
-        content: "Whole numbers include 0, 1, 2, 3 and other counting numbers. Fractions represent parts of a whole, while decimals use a decimal point to show parts of a whole."
-      },
-      {
-        heading: "Place value",
-        content: "A digit's position determines its value. In 352, the digit 3 represents 300, the digit 5 represents 50, and the digit 2 represents 2."
-      },
-      {
-        heading: "Comparing numbers",
-        content: "The greater than symbol (>) means a value is larger. The less than symbol (<) means a value is smaller. The equal symbol (=) means two values are the same."
-      }
+      { heading: "Types of numbers", content: "Natural numbers are counting numbers such as 1, 2, 3 and 4. Whole numbers include zero. Integers include positive and negative whole numbers." },
+      { heading: "Place value", content: "The position of a digit determines its value. In 352, the digit 3 represents three hundreds, 5 represents five tens and 2 represents two units." },
+      { heading: "Comparing numbers", content: "The symbols greater than (>), less than (<) and equal to (=) are used to compare numbers." }
     ],
-    keyPoints: [
-      "Numbers help us count and measure.",
-      "Place value depends on a digit's position.",
-      "The symbols >, < and = compare values."
-    ]
+    keyPoints: ["Numbers represent quantities.", "Place value depends on digit position.", "Zero is a whole number.", "Numbers can be compared using mathematical symbols."]
   },
   {
     id: "math-fractions",
     subject: "Mathematics",
     title: "Introduction to Fractions",
-    introduction: "A fraction represents an equal part of a whole.",
+    introduction: "A fraction represents part of a whole. It is written using a numerator and a denominator.",
     sections: [
-      {
-        heading: "Parts of a fraction",
-        content: "A fraction has a numerator at the top and a denominator at the bottom. The numerator tells us how many parts we have, while the denominator tells us the total number of equal parts."
-      },
-      {
-        heading: "Examples",
-        content: "In 3/4, the numerator is 3 and the denominator is 4. This means three out of four equal parts."
-      },
-      {
-        heading: "Equivalent fractions",
-        content: "Equivalent fractions have the same value. For example, 1/2 and 2/4 represent the same amount."
-      }
+      { heading: "Numerator and denominator", content: "The numerator is the top number. It tells us how many parts are being considered. The denominator is the bottom number and tells us the total number of equal parts." },
+      { heading: "Examples", content: "In 3/4, 3 is the numerator and 4 is the denominator. It means three out of four equal parts." },
+      { heading: "Equivalent fractions", content: "Equivalent fractions have the same value. For example, 1/2 and 2/4 represent the same amount." }
     ],
-    keyPoints: [
-      "The numerator is the top number.",
-      "The denominator is the bottom number.",
-      "Equivalent fractions have equal values."
-    ]
+    keyPoints: ["A fraction represents part of a whole.", "The numerator is above the fraction line.", "The denominator is below the fraction line.", "Equivalent fractions have equal values."]
   },
   {
     id: "english-parts",
     subject: "English Studies",
     title: "Parts of Speech",
-    introduction: "Parts of speech are categories that describe how words function in sentences.",
+    introduction: "Parts of speech are categories of words based on the jobs they perform in sentences.",
     sections: [
-      {
-        heading: "Nouns",
-        content: "A noun names a person, place, animal or thing. Examples include teacher, Lagos, dog and book."
-      },
-      {
-        heading: "Verbs",
-        content: "A verb expresses an action or state. Examples include run, write, think and become."
-      },
-      {
-        heading: "Adjectives and adverbs",
-        content: "An adjective describes a noun, while an adverb often describes a verb, adjective or another adverb."
-      }
+      { heading: "Nouns", content: "A noun names a person, place, animal or thing. Examples include teacher, Lagos, dog and book." },
+      { heading: "Verbs", content: "A verb expresses an action or state. Examples include run, write, think and is." },
+      { heading: "Adjectives and adverbs", content: "An adjective describes a noun, while an adverb often describes a verb, adjective or another adverb." },
+      { heading: "Other parts of speech", content: "Pronouns replace nouns. Prepositions show relationships. Conjunctions join words or clauses. Interjections express sudden feelings." }
     ],
-    keyPoints: [
-      "Nouns name people, places, animals and things.",
-      "Verbs express actions or states.",
-      "Adjectives describe nouns.",
-      "Adverbs provide additional information."
-    ]
+    keyPoints: ["Nouns name things.", "Verbs express actions or states.", "Adjectives describe nouns.", "Adverbs give more information about actions."]
   },
   {
     id: "english-sentences",
@@ -214,75 +162,34 @@ const lessonLibrary: Lesson[] = [
     title: "Introduction to Sentences",
     introduction: "A sentence is a group of words that expresses a complete thought.",
     sections: [
-      {
-        heading: "Sentence structure",
-        content: "Many basic sentences contain a subject and a predicate. The subject tells us who or what the sentence is about. The predicate tells us something about the subject."
-      },
-      {
-        heading: "Capital letters",
-        content: "A sentence normally begins with a capital letter. Names of people and places also begin with capital letters."
-      },
-      {
-        heading: "Punctuation",
-        content: "A full stop ends a statement. A question mark ends a direct question. An exclamation mark expresses strong feeling."
-      }
+      { heading: "Sentence structure", content: "Many simple sentences contain a subject and a predicate. The subject tells us who or what the sentence is about." },
+      { heading: "Types of sentences", content: "A declarative sentence makes a statement. An interrogative sentence asks a question. An imperative sentence gives a command. An exclamatory sentence expresses strong feeling." },
+      { heading: "Punctuation", content: "A full stop ends a statement. A question mark ends a direct question. An exclamation mark can show strong emotion." }
     ],
-    keyPoints: [
-      "A sentence expresses a complete thought.",
-      "Sentences begin with capital letters.",
-      "Punctuation helps make writing clear."
-    ]
+    keyPoints: ["A sentence expresses a complete thought.", "Sentences begin with capital letters.", "Punctuation marks help make meaning clear."]
   },
   {
-    id: "english-language-grammar",
+    id: "english-language-parts",
     subject: "English Language",
     title: "Parts of Speech",
-    introduction: "Parts of speech explain the different functions words perform in sentences.",
+    introduction: "English words are grouped into classes according to their functions.",
     sections: [
-      {
-        heading: "Nouns and pronouns",
-        content: "Nouns name people, places, things and ideas. Pronouns replace nouns to avoid unnecessary repetition."
-      },
-      {
-        heading: "Verbs and adjectives",
-        content: "Verbs express actions or states. Adjectives describe or give more information about nouns and pronouns."
-      },
-      {
-        heading: "Adverbs and conjunctions",
-        content: "Adverbs modify verbs, adjectives or other adverbs. Conjunctions connect words, phrases or clauses."
-      }
+      { heading: "Major word classes", content: "Nouns, verbs, adjectives, adverbs, pronouns, prepositions, conjunctions and interjections are common word classes." },
+      { heading: "Using words correctly", content: "Words should be chosen according to their meaning and grammatical function in a sentence." }
     ],
-    keyPoints: [
-      "Nouns name things and ideas.",
-      "Pronouns replace nouns.",
-      "Verbs express actions or states.",
-      "Conjunctions connect parts of language."
-    ]
+    keyPoints: ["Words perform different grammatical functions.", "A word's function depends on how it is used."]
   },
   {
-    id: "science-living-things",
+    id: "science-living",
     subject: "Basic Science",
     title: "Living and Non-living Things",
     introduction: "Things around us can be grouped into living and non-living things.",
     sections: [
-      {
-        heading: "Living things",
-        content: "Living things carry out life processes such as nutrition, respiration, growth, movement, reproduction and excretion."
-      },
-      {
-        heading: "Non-living things",
-        content: "Non-living things do not carry out all the life processes. Examples include rocks, tables and water."
-      },
-      {
-        heading: "Examples around us",
-        content: "Plants, animals and humans are living things. A chair and a stone are non-living things."
-      }
+      { heading: "Living things", content: "Living things carry out life processes. Examples include plants, animals and human beings." },
+      { heading: "Characteristics of living things", content: "Living things generally feed, respire, grow, move, reproduce, excrete and respond to stimuli." },
+      { heading: "Non-living things", content: "Non-living things do not carry out all the life processes. Examples include rocks, chairs and water." }
     ],
-    keyPoints: [
-      "Living things carry out life processes.",
-      "Plants and animals are living things.",
-      "Rocks and tables are non-living things."
-    ]
+    keyPoints: ["Living things carry out life processes.", "Plants and animals are living things.", "Non-living things do not carry out all life processes."]
   },
   {
     id: "biology-cell",
@@ -290,29 +197,11 @@ const lessonLibrary: Lesson[] = [
     title: "The Cell",
     introduction: "The cell is the basic structural and functional unit of life.",
     sections: [
-      {
-        heading: "Cell membrane",
-        content: "The cell membrane surrounds the cell and controls the movement of substances into and out of it."
-      },
-      {
-        heading: "Cytoplasm",
-        content: "The cytoplasm is the material inside the cell where many chemical reactions take place."
-      },
-      {
-        heading: "Nucleus",
-        content: "The nucleus contains genetic material and helps control the activities of many cells."
-      },
-      {
-        heading: "Plant and animal cells",
-        content: "Plant cells generally have a cell wall, chloroplasts and a large permanent vacuole. Animal cells do not have a cell wall or chloroplasts."
-      }
+      { heading: "Cell structure", content: "Many cells contain a cell membrane, cytoplasm and genetic material. Plant cells usually also have a cell wall, chloroplasts and a large vacuole." },
+      { heading: "Cell membrane", content: "The cell membrane controls the movement of substances into and out of the cell." },
+      { heading: "Nucleus", content: "In many cells, the nucleus contains genetic material and helps control cell activities." }
     ],
-    keyPoints: [
-      "The cell is the basic unit of life.",
-      "The membrane controls movement of substances.",
-      "The nucleus contains genetic material.",
-      "Plant cells have a cell wall."
-    ]
+    keyPoints: ["The cell is the basic unit of life.", "The cell membrane controls movement of substances.", "Plant cells have a cell wall."]
   },
   {
     id: "chemistry-matter",
@@ -320,2243 +209,1360 @@ const lessonLibrary: Lesson[] = [
     title: "States of Matter",
     introduction: "Matter is anything that has mass and occupies space.",
     sections: [
-      {
-        heading: "Solids",
-        content: "Solids have a definite shape and volume. Their particles are closely packed and vibrate around fixed positions."
-      },
-      {
-        heading: "Liquids",
-        content: "Liquids have a definite volume but take the shape of their container. Their particles can move past one another."
-      },
-      {
-        heading: "Gases",
-        content: "Gases have no fixed shape or volume. Their particles move freely and spread to fill available space."
-      }
+      { heading: "Solids", content: "Solids have a definite shape and volume. Their particles are closely packed." },
+      { heading: "Liquids", content: "Liquids have a definite volume but take the shape of their container." },
+      { heading: "Gases", content: "Gases have no fixed shape or volume and spread to fill available space." },
+      { heading: "Changes of state", content: "Melting changes a solid into a liquid. Freezing changes a liquid into a solid. Evaporation changes a liquid into gas." }
     ],
-    keyPoints: [
-      "Matter has mass and occupies space.",
-      "Solids have a fixed shape and volume.",
-      "Liquids have a fixed volume.",
-      "Gases spread to fill their container."
-    ]
+    keyPoints: ["Matter has mass and occupies space.", "The common states are solid, liquid and gas.", "Heating and cooling can change the state of matter."]
   },
   {
     id: "physics-motion",
     subject: "Physics",
     title: "Introduction to Motion",
-    introduction: "Motion occurs when an object changes its position over time relative to a reference point.",
+    introduction: "Motion occurs when an object's position changes with time relative to a reference point.",
     sections: [
-      {
-        heading: "Distance",
-        content: "Distance is the total length of the path travelled by an object. Its SI unit is the metre (m)."
-      },
-      {
-        heading: "Speed",
-        content: "Speed describes how quickly an object covers distance. Average speed is calculated by dividing total distance by total time."
-      },
-      {
-        heading: "Time",
-        content: "Time measures the duration of an event. The SI unit of time is the second (s)."
-      }
+      { heading: "Distance and displacement", content: "Distance is the total length of the path travelled. Displacement is the change in position in a particular direction." },
+      { heading: "Speed", content: "Average speed is calculated by dividing total distance by total time taken." },
+      { heading: "Examples", content: "If a student travels 100 metres in 20 seconds, the average speed is 5 metres per second." }
     ],
-    keyPoints: [
-      "Motion is a change in position over time.",
-      "Distance is measured in metres.",
-      "Speed = distance ÷ time.",
-      "Time is measured in seconds."
-    ]
+    keyPoints: ["Motion is a change in position.", "Speed = distance ÷ time.", "Distance and displacement are different."]
   },
   {
-    id: "economics-scarcity",
+    id: "economics-intro",
     subject: "Economics",
     title: "Introduction to Economics",
-    introduction: "Economics studies how people make choices when resources are limited.",
+    introduction: "Economics studies how people and societies make choices when resources are limited.",
     sections: [
-      {
-        heading: "Scarcity",
-        content: "Scarcity means resources are limited in relation to people's wants."
-      },
-      {
-        heading: "Choice",
-        content: "Because resources are limited, individuals and societies must make choices about how to use them."
-      },
-      {
-        heading: "Opportunity cost",
-        content: "Opportunity cost is the value of the next best alternative given up when a choice is made."
-      }
+      { heading: "Scarcity", content: "Scarcity means resources are limited while human wants are many." },
+      { heading: "Choice", content: "Because resources are limited, individuals and societies must make choices." },
+      { heading: "Opportunity cost", content: "Opportunity cost is the next best alternative given up when a choice is made." }
     ],
-    keyPoints: [
-      "Resources are limited.",
-      "People must make choices.",
-      "Opportunity cost is the next best alternative given up."
-    ]
+    keyPoints: ["Resources are limited.", "People make choices.", "Opportunity cost is the next best alternative forgone."]
   },
   {
     id: "computer-intro",
     subject: "Computer Studies",
     title: "Introduction to Computers",
-    introduction: "A computer is an electronic device that processes data to produce information.",
+    introduction: "A computer is an electronic device that accepts data, processes it and produces information.",
     sections: [
-      {
-        heading: "Input",
-        content: "Input devices allow data and instructions to enter a computer. Examples include keyboards, mice and microphones."
-      },
-      {
-        heading: "Processing",
-        content: "The computer processes data according to instructions. The central processing unit (CPU) performs many important processing tasks."
-      },
-      {
-        heading: "Output",
-        content: "Output devices present processed information. Examples include monitors, printers and speakers."
-      }
+      { heading: "Input", content: "Input devices allow users to enter data. Examples include keyboards, mice and scanners." },
+      { heading: "Processing", content: "The computer processes data according to instructions." },
+      { heading: "Output", content: "Output devices present information. Examples include monitors, printers and speakers." },
+      { heading: "Storage", content: "Storage devices keep data and information for future use." }
     ],
-    keyPoints: [
-      "Computers process data into information.",
-      "Keyboards and mice are input devices.",
-      "The CPU performs processing tasks.",
-      "Monitors and printers are output devices."
-    ]
+    keyPoints: ["Computers accept and process data.", "Input devices enter data.", "Output devices present information.", "Storage keeps data."]
   }
 ];
 
-/* ---------------- HELPER FUNCTIONS ---------------- */
+const questionBank: Question[] = [
+  { id: "q1", subject: "Mathematics", difficulty: "Easy", question: "What is the place value of 5 in 352?", options: ["5", "50", "500", "5000"], answer: 1, explanation: "The digit 5 is in the tens position, so its value is 50." },
+  { id: "q2", subject: "Mathematics", difficulty: "Easy", question: "Which of these is a whole number?", options: ["-2", "0", "1/2", "2.5"], answer: 1, explanation: "Whole numbers include zero and positive counting numbers." },
+  { id: "q3", subject: "Mathematics", difficulty: "Medium", question: "What is 1/2 expressed as an equivalent fraction with denominator 4?", options: ["1/4", "2/4", "3/4", "4/4"], answer: 1, explanation: "Multiply the numerator and denominator by 2 to get 2/4." },
+  { id: "q4", subject: "English Studies", difficulty: "Easy", question: "Which word is a noun?", options: ["Quickly", "Beautiful", "Teacher", "Run"], answer: 2, explanation: "Teacher names a person, so it is a noun." },
+  { id: "q5", subject: "English Studies", difficulty: "Easy", question: "Which punctuation mark ends a direct question?", options: ["Full stop", "Comma", "Question mark", "Colon"], answer: 2, explanation: "A question mark is used at the end of a direct question." },
+  { id: "q6", subject: "English Language", difficulty: "Easy", question: "Which word is an adjective?", options: ["Beautiful", "Slowly", "Jump", "Under"], answer: 0, explanation: "Beautiful describes a noun, so it is an adjective." },
+  { id: "q7", subject: "Basic Science", difficulty: "Easy", question: "Which of these is a living thing?", options: ["Stone", "Chair", "Plant", "Bottle"], answer: 2, explanation: "A plant is living and carries out life processes." },
+  { id: "q8", subject: "Basic Science", difficulty: "Medium", question: "Which is a characteristic of living things?", options: ["Rusting", "Growth", "Breaking", "Melting"], answer: 1, explanation: "Growth is one of the characteristics of living things." },
+  { id: "q9", subject: "Biology", difficulty: "Easy", question: "What is the basic structural unit of life?", options: ["Organ", "Tissue", "Cell", "System"], answer: 2, explanation: "The cell is the basic structural and functional unit of life." },
+  { id: "q10", subject: "Chemistry", difficulty: "Easy", question: "Which state of matter has a fixed shape?", options: ["Gas", "Liquid", "Solid", "Vapour"], answer: 2, explanation: "A solid has a definite shape and volume." },
+  { id: "q11", subject: "Physics", difficulty: "Easy", question: "How is average speed calculated?", options: ["Time ÷ distance", "Distance ÷ time", "Distance × time", "Mass ÷ time"], answer: 1, explanation: "Average speed equals total distance divided by total time." },
+  { id: "q12", subject: "Economics", difficulty: "Easy", question: "What does scarcity mean?", options: ["Unlimited resources", "Limited resources", "No human wants", "Free goods only"], answer: 1, explanation: "Scarcity means resources are limited compared with wants." },
+  { id: "q13", subject: "Computer Studies", difficulty: "Easy", question: "Which is an input device?", options: ["Monitor", "Printer", "Keyboard", "Speaker"], answer: 2, explanation: "A keyboard is used to enter data into a computer." }
+];
+
+const spellingWords = [
+  { word: "Education", meaning: "The process of teaching and learning." },
+  { word: "Knowledge", meaning: "Information and understanding gained through learning." },
+  { word: "Environment", meaning: "The surroundings in which people, plants and animals live." },
+  { word: "Mathematics", meaning: "The study of numbers, shapes, patterns and quantities." },
+  { word: "Responsible", meaning: "Being trusted to do what is expected or required." },
+  { word: "Necessary", meaning: "Needed or required." },
+  { word: "Achievement", meaning: "Something successfully completed through effort." },
+  { word: "Technology", meaning: "The use of scientific knowledge for practical purposes." },
+  { word: "Opportunity", meaning: "A suitable chance to do something." },
+  { word: "Communication", meaning: "The exchange of information, ideas or messages." }
+];
+
+const learningModules = [
+  { title: "AI Tutor", description: "Ask questions and learn with AI.", icon: BrainCircuit },
+  { title: "Spelling Bee", description: "Practise spelling and vocabulary.", icon: SpellCheck },
+  { title: "Study Planner", description: "Organise your study activities.", icon: CalendarDays },
+  { title: "Departments", description: "Choose your class and subjects.", icon: GraduationCap },
+  { title: "Lesson Notes", description: "Read lessons and track progress.", icon: BookOpen },
+  { title: "Quiz & CBT", description: "Test your knowledge.", icon: ClipboardCheck },
+  { title: "Flashcards", description: "Create cards to revise topics.", icon: Layers },
+  { title: "PDF Reader", description: "Open your study PDF documents.", icon: FileText },
+  { title: "My Learning", description: "View your learning progress.", icon: BookMarked }
+];
+
+const examinations = [
+  { name: "WAEC", image: "/waec.png", description: "West African examinations" },
+  { name: "NECO", image: "/neco.png", description: "National examinations" },
+  { name: "JAMB", image: "/jamb.png", description: "Tertiary admission practice" },
+  { name: "NABTEB", image: "/nabteb.png", description: "Technical and business examinations" },
+  { name: "GCE", image: "", description: "General Certificate of Education" }
+];
 
 function createId() {
-  return crypto.randomUUID?.() ||
-    `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  return typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function newProfile(name: string): Profile {
+  return {
+    id: createId(),
+    name,
+    schoolLevel: "SSS",
+    selectedClass: "SSS 1",
+    selectedSubjectsByClass: {},
+    completedLessons: [],
+    quizResults: [],
+    flashcards: [],
+    plannerTasks: [],
+    spellingStats: { correct: 0, attempts: 0 },
+    tutorMessages: [],
+    pdfHistory: []
+  };
 }
 
 function loadProfiles(): Profile[] {
   try {
     const saved = localStorage.getItem(PROFILES_KEY);
-
     if (saved) {
       const parsed = JSON.parse(saved);
-
-      if (Array.isArray(parsed)) {
-        return parsed.map(profile => ({
-          ...profile,
-          selectedSubjectsByClass: profile.selectedSubjectsByClass || {},
-          completedLessons: Array.isArray(profile.completedLessons)
-            ? profile.completedLessons
-            : [],
-          quizResults: Array.isArray(profile.quizResults)
-            ? profile.quizResults
-            : []
+      if (Array.isArray(parsed) && parsed.length) {
+        return parsed.map((p: Profile) => ({
+          ...p,
+          selectedSubjectsByClass: p.selectedSubjectsByClass || {},
+          completedLessons: p.completedLessons || [],
+          quizResults: p.quizResults || [],
+          flashcards: p.flashcards || [],
+          plannerTasks: p.plannerTasks || [],
+          spellingStats: p.spellingStats || { correct: 0, attempts: 0 },
+          tutorMessages: p.tutorMessages || [],
+          pdfHistory: p.pdfHistory || []
         }));
       }
     }
-
-    const oldSubjects = localStorage.getItem(LEGACY_SUBJECTS_KEY);
-
-    if (oldSubjects) {
-      const parsedSubjects = JSON.parse(oldSubjects);
-
-      if (
-        parsedSubjects &&
-        typeof parsedSubjects === "object" &&
-        Object.keys(parsedSubjects).length > 0
-      ) {
-        return [{
-          id: createId(),
-          name: "Student 1",
-          schoolLevel: "Primary",
-          selectedClass: "Primary 1",
-          selectedSubjectsByClass: parsedSubjects,
-          completedLessons: [],
-          quizResults: []
-        }];
-      }
+    const profile = newProfile("Student");
+    const legacy = localStorage.getItem(LEGACY_SUBJECTS_KEY);
+    if (legacy) {
+      try {
+        profile.selectedSubjectsByClass = JSON.parse(legacy);
+      } catch { /* Ignore old invalid data. */ }
     }
-
-    return [];
+    return [profile];
   } catch {
-    return [];
+    return [newProfile("Student")];
   }
 }
 
-function getLessonKey(lesson: Lesson) {
-  return `${lesson.subject}: ${lesson.title}`;
+function getSubjectKey(level: SchoolLevel, selectedClass: string) {
+  return `${level}-${selectedClass}`;
 }
 
-/* ---------------- MAIN APP ---------------- */
+const panelStyle = (dark: boolean): React.CSSProperties => ({
+  background: dark ? "#162235" : "#FFFFFF",
+  border: `1px solid ${dark ? "#26364d" : "#E2E8F0"}`,
+  borderRadius: 16,
+  padding: 18
+});
 
-function App() {
+export default function App() {
   const [theme, setTheme] = useState<Theme>(() =>
-    localStorage.getItem("sl-theme") === "dark" ? "dark" : "light"
+    (localStorage.getItem(THEME_KEY) as Theme) || "light"
   );
-
   const [profiles, setProfiles] = useState<Profile[]>(loadProfiles);
-  const [activeProfileId, setActiveProfileId] = useState<string | null>(null);
-  const [activePage, setActivePage] = useState<Page>("Dashboard");
-
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [showAddProfile, setShowAddProfile] = useState(false);
-  const [newProfileName, setNewProfileName] = useState("");
-  const [expandedReviewId, setExpandedReviewId] = useState<string | null>(null);
-
-  const [selectedLessonSubject, setSelectedLessonSubject] = useState("");
-  const [activeLessonId, setActiveLessonId] = useState<string | null>(null);
-
-  const activeProfile = profiles.find(
-    profile => profile.id === activeProfileId
+  const [activeProfileId, setActiveProfileId] = useState(() =>
+    localStorage.getItem("sl-active-profile") || ""
   );
+  const [page, setPage] = useState<Page>("Dashboard");
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [profileMenu, setProfileMenu] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [showAddProfile, setShowAddProfile] = useState(false);
+  const [reviewId, setReviewId] = useState("");
+  const [lessonSubject, setLessonSubject] = useState("All");
+  const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [examName, setExamName] = useState("WAEC");
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("sl-theme", theme);
-  }, [theme]);
+  const dark = theme === "dark";
+  const bg = dark ? "#0B1220" : "#F8FAFC";
+  const text = dark ? "#F1F5F9" : "#0F172A";
+  const muted = dark ? "#A6B4C7" : "#64748B";
+  const accent = dark ? "#38BDF8" : "#2563EB";
+  const border = dark ? "#26364d" : "#E2E8F0";
+
+  const activeProfile =
+    profiles.find(p => p.id === activeProfileId) || profiles[0];
 
   useEffect(() => {
     localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
   }, [profiles]);
 
-  const toggleTheme = () => {
-    setTheme(current => current === "light" ? "dark" : "light");
-  };
+  useEffect(() => {
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
 
-  const navigateTo = (page: Page) => {
-    setActivePage(page);
-    setMenuOpen(false);
-
-    if (page !== "Lesson Notes") {
-      setActiveLessonId(null);
+  useEffect(() => {
+    if (activeProfile) {
+      localStorage.setItem("sl-active-profile", activeProfile.id);
     }
+  }, [activeProfile]);
 
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const updateProfile = (changes: Partial<Profile>) => {
+    if (!activeProfile) return;
+    setProfiles(old => old.map(p =>
+      p.id === activeProfile.id ? { ...p, ...changes } : p
+    ));
   };
 
-  const selectProfile = (id: string) => {
-    setActiveProfileId(id);
-    setActivePage("Dashboard");
-    setShowAddProfile(false);
+  const go = (next: Page) => {
+    setPage(next);
     setMenuOpen(false);
-    setSelectedLessonSubject("");
-    setActiveLessonId(null);
+    setActiveLesson(null);
   };
-
-  const switchUser = () => {
-    setActiveProfileId(null);
-    setActivePage("Dashboard");
-    setMenuOpen(false);
-    setShowAddProfile(false);
-    setNewProfileName("");
-    setExpandedReviewId(null);
-    setSelectedLessonSubject("");
-    setActiveLessonId(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const addProfile = () => {
-    const name = newProfileName.trim();
-    if (!name) return;
-
-    const newProfile: Profile = {
-      id: createId(),
-      name,
-      schoolLevel: "Primary",
-      selectedClass: "Primary 1",
-      selectedSubjectsByClass: {},
-      completedLessons: [],
-      quizResults: []
-    };
-
-    setProfiles(previous => [...previous, newProfile]);
-    setNewProfileName("");
-    setShowAddProfile(false);
-    selectProfile(newProfile.id);
-  };
-
-  const deleteProfile = (id: string) => {
-    const profile = profiles.find(item => item.id === id);
-    if (!profile) return;
-
-    const confirmed = window.confirm(
-      `Delete the profile for ${profile.name}? Their locally saved learning data will also be deleted.`
-    );
-
-    if (!confirmed) return;
-
-    setProfiles(previous => previous.filter(item => item.id !== id));
-
-    if (activeProfileId === id) {
-      setActiveProfileId(null);
-    }
-
-    if (expandedReviewId === id) {
-      setExpandedReviewId(null);
-    }
-  };
-
-  const updateActiveProfile = (updates: Partial<Profile>) => {
-    if (!activeProfileId) return;
-
-    setProfiles(previous =>
-      previous.map(profile =>
-        profile.id === activeProfileId
-          ? { ...profile, ...updates }
-          : profile
-      )
-    );
-  };
-
-  const changeLevel = (level: SchoolLevel) => {
-    updateActiveProfile({
-      schoolLevel: level,
-      selectedClass: classes[level][0]
-    });
-  };
-
-  const selectedLevel = activeProfile?.schoolLevel || "Primary";
-  const selectedClass = activeProfile?.selectedClass || "Primary 1";
-  const classKey = `${selectedLevel}-${selectedClass}`;
 
   const selectedSubjects =
-    activeProfile?.selectedSubjectsByClass?.[classKey] || [];
+    activeProfile?.selectedSubjectsByClass?.[
+      getSubjectKey(activeProfile.schoolLevel, activeProfile.selectedClass)
+    ] || [];
 
-  const availableSubjects = subjectLists[selectedLevel];
-
-  const toggleSubject = (subject: string) => {
-    if (!activeProfile) return;
-
-    const current =
-      activeProfile.selectedSubjectsByClass[classKey] || [];
-
-    const updated = current.includes(subject)
-      ? current.filter(item => item !== subject)
-      : [...current, subject];
-
-    updateActiveProfile({
-      selectedSubjectsByClass: {
-        ...activeProfile.selectedSubjectsByClass,
-        [classKey]: updated
-      }
-    });
+  const buttonStyle: React.CSSProperties = {
+    border: "none",
+    borderRadius: 10,
+    padding: "11px 15px",
+    background: accent,
+    color: "#FFFFFF",
+    fontWeight: 700,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 7
   };
 
-  const removeAllSubjects = () => {
-    if (!activeProfile) return;
-
-    updateActiveProfile({
-      selectedSubjectsByClass: {
-        ...activeProfile.selectedSubjectsByClass,
-        [classKey]: []
-      }
-    });
+  const secondaryStyle: React.CSSProperties = {
+    border: `1px solid ${border}`,
+    borderRadius: 10,
+    padding: "10px 13px",
+    background: dark ? "#1e2d42" : "#FFFFFF",
+    color: text,
+    cursor: "pointer",
+    display: "inline-flex",
+    alignItems: "center",
+    gap: 7
   };
 
-  /* ---------------- LESSON NOTES LOGIC ---------------- */
-
-  const profileLessons = lessonLibrary.filter(lesson =>
-    selectedSubjects.includes(lesson.subject)
-  );
-
-  const lessonSubjects = Array.from(
-    new Set(profileLessons.map(lesson => lesson.subject))
-  );
-
-  const visibleLessons = profileLessons.filter(
-    lesson =>
-      !selectedLessonSubject ||
-      lesson.subject === selectedLessonSubject
-  );
-
-  const activeLesson = lessonLibrary.find(
-    lesson => lesson.id === activeLessonId
-  );
-
-  const completedLessons = activeProfile?.completedLessons || [];
-
-  const isLessonCompleted = (lesson: Lesson) =>
-    completedLessons.includes(getLessonKey(lesson));
-
-  const toggleLessonCompletion = (lesson: Lesson) => {
-    const key = getLessonKey(lesson);
-    const current = activeProfile?.completedLessons || [];
-
-    const updated = current.includes(key)
-      ? current.filter(item => item !== key)
-      : [...current, key];
-
-    updateActiveProfile({ completedLessons: updated });
+  const inputStyle: React.CSSProperties = {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: 12,
+    borderRadius: 10,
+    border: `1px solid ${border}`,
+    background: dark ? "#0B1728" : "#FFFFFF",
+    color: text,
+    fontSize: 15
   };
 
-  const openLessonNotes = () => {
-    setSelectedLessonSubject("");
-    setActiveLessonId(null);
-    navigateTo("Lesson Notes");
-  };
-
-  /* ---------------- PROFILE SELECTION ---------------- */
-
-  const renderProfileSelection = () => (
-    <section className="dashboard" style={{
-      maxWidth: "850px",
-      margin: "0 auto",
-      paddingTop: "55px",
-      paddingBottom: "60px"
-    }}>
-      <div style={{ textAlign: "center", marginBottom: "32px" }}>
-        <div className="brand-icon" style={{
-          margin: "0 auto 18px",
-          width: "65px",
-          height: "65px",
-          fontSize: "30px"
-        }}>
-          S
-        </div>
-
-        <span className="eyebrow">WELCOME TO SMART LEARN</span>
-        <h1 style={{ marginTop: "12px" }}>Choose Profile</h1>
-        <p className="section-description">Who is learning today?</p>
-      </div>
-
-      {profiles.length > 0 && (
-        <div className="feature-grid">
-          {profiles.map(profile => (
-            <article
-              className="feature-card"
-              key={profile.id}
-              onClick={() => selectProfile(profile.id)}
-              style={{ cursor: "pointer", position: "relative" }}
-            >
-              <div className="feature-icon">
-                <UserRound size={27} />
-              </div>
-
-              <h3>{profile.name}</h3>
-              <p>{profile.schoolLevel} · {profile.selectedClass}</p>
-
-              <div style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: "16px"
-              }}>
-                <span style={{
-                  color: "var(--accent, #2563eb)",
-                  fontWeight: 700,
-                  fontSize: "13px"
-                }}>
-                  Select profile
-                </span>
-                <ChevronRight size={18} />
-              </div>
-
-              <button
-                aria-label={`Delete ${profile.name} profile`}
-                title="Delete profile"
-                onClick={event => {
-                  event.stopPropagation();
-                  deleteProfile(profile.id);
-                }}
-                style={{
-                  position: "absolute",
-                  top: "12px",
-                  right: "12px",
-                  border: "none",
-                  background: "transparent",
-                  color: "#dc4545",
-                  cursor: "pointer",
-                  padding: "7px"
-                }}
-              >
-                <Trash2 size={17} />
-              </button>
-            </article>
-          ))}
-        </div>
-      )}
-
-      {profiles.length === 0 && !showAddProfile && (
-        <div className="feature-card" style={{
-          textAlign: "center",
-          marginBottom: "18px"
-        }}>
-          <Users size={35} />
-          <h3>No profiles yet</h3>
-          <p>Create a student profile to get started.</p>
-        </div>
-      )}
-
-      {showAddProfile ? (
-        <div className="feature-card" style={{ marginTop: "20px" }}>
-          <h3>Create Student Profile</h3>
-          <p>Enter the student's name to create their learning space.</p>
-
-          <input
-            autoFocus
-            type="text"
-            value={newProfileName}
-            onChange={event => setNewProfileName(event.target.value)}
-            onKeyDown={event => {
-              if (event.key === "Enter") addProfile();
-            }}
-            placeholder="Enter student's name"
-            maxLength={50}
-            style={{
-              width: "100%",
-              boxSizing: "border-box",
-              padding: "14px",
-              marginTop: "12px",
-              borderRadius: "10px",
-              border: "1px solid var(--border, #dbe2ea)",
-              background: "var(--card-bg, #ffffff)",
-              color: "var(--text-color, inherit)",
-              fontSize: "15px"
-            }}
-          />
-
-          <div style={{
-            display: "flex",
-            gap: "10px",
-            flexWrap: "wrap",
-            marginTop: "14px"
-          }}>
-            <button
-              onClick={addProfile}
-              disabled={!newProfileName.trim()}
-              style={{
-                padding: "12px 18px",
-                border: "none",
-                borderRadius: "10px",
-                background: "var(--accent, #2563eb)",
-                color: "white",
-                fontWeight: 700,
-                cursor: "pointer",
-                opacity: newProfileName.trim() ? 1 : 0.5
-              }}
-            >
-              Create Profile
-            </button>
-
-            <button
-              onClick={() => {
-                setShowAddProfile(false);
-                setNewProfileName("");
-              }}
-              style={{
-                padding: "12px 18px",
-                border: "1px solid var(--border, #dbe2ea)",
-                borderRadius: "10px",
-                background: "var(--card-bg, #ffffff)",
-                color: "var(--text-color, inherit)",
-                fontWeight: 700,
-                cursor: "pointer"
-              }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button
-          onClick={() => setShowAddProfile(true)}
-          style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: "10px",
-            width: "100%",
-            padding: "17px",
-            marginTop: "20px",
-            borderRadius: "13px",
-            border: "1px dashed var(--accent, #2563eb)",
-            background: "var(--card-bg, #ffffff)",
-            color: "var(--accent, #2563eb)",
-            fontSize: "15px",
-            fontWeight: 700,
-            cursor: "pointer"
-          }}
-        >
-          <Plus size={20} />
-          Add Profile
-        </button>
-      )}
-
-      <p style={{
-        textAlign: "center",
-        fontSize: "12px",
-        opacity: 0.65,
-        marginTop: "25px"
-      }}>
-        Profiles and learning information are saved on this device.
-      </p>
-    </section>
+  const card = (children: React.ReactNode, style?: React.CSSProperties) => (
+    <div style={{ ...panelStyle(dark), ...style }}>{children}</div>
   );
 
-  /* ---------------- DEPARTMENTS ---------------- */
+  const heading = (title: string, description?: string) => (
+    <div style={{ marginBottom: 20 }}>
+      <h2 style={{ margin: "0 0 6px", fontSize: 24 }}>{title}</h2>
+      {description && <p style={{ color: muted, margin: 0 }}>{description}</p>}
+    </div>
+  );
 
-  const renderDepartments = () => (
-    <section className="dashboard">
+  const renderDashboard = () => (
+    <>
       <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        marginBottom: "8px"
+        background: dark ? "linear-gradient(135deg,#14243b,#12365a)" : "linear-gradient(135deg,#DBEAFE,#EFF6FF)",
+        color: dark ? "#F1F5F9" : "#0F172A",
+        borderRadius: 18,
+        padding: 23,
+        marginBottom: 22
       }}>
-        <GraduationCap size={28} />
-        <h2>Departments & Subjects</h2>
+        <p style={{ fontWeight: 800, letterSpacing: 2, margin: "0 0 8px" }}>SMART LEARN</p>
+        <h2 style={{ fontSize: 27, margin: "0 0 8px" }}>
+          Learn at your pace.
+        </h2>
+        <p style={{ margin: "0 0 17px", opacity: .85 }}>
+          Your journey to smarter learning starts here.
+        </p>
+        <button style={{ ...buttonStyle, background: dark ? "#38BDF8" : "#2563EB" }}
+          onClick={() => go("Departments")}>
+          Start Learning <ArrowRight size={17} />
+        </button>
       </div>
 
-      <p className="section-description">
-        Choose your education level, class and the subjects you want to study.
-      </p>
-
+      <h2 style={{ fontSize: 20, marginBottom: 13 }}>Learning Modules</h2>
       <div style={{
         display: "grid",
-        gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-        gap: "10px",
-        marginTop: "22px"
+        gridTemplateColumns: "repeat(auto-fit,minmax(145px,1fr))",
+        gap: 12
       }}>
-        {(["Primary", "JSS", "SSS"] as SchoolLevel[]).map(level => (
-          <button
-            key={level}
-            onClick={() => changeLevel(level)}
-            style={{
-              padding: "14px 8px",
-              borderRadius: "12px",
-              border: selectedLevel === level
-                ? "2px solid var(--accent, #2563eb)"
-                : "1px solid var(--border, #dbe2ea)",
-              background: selectedLevel === level
-                ? "var(--selected-bg, #eaf2ff)"
-                : "var(--card-bg, #ffffff)",
-              color: "var(--text-color, inherit)",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontSize: "14px"
-            }}
-          >
-            {level}
-            {selectedLevel === level && (
-              <CheckCircle2 size={15} style={{
-                display: "inline",
-                marginLeft: "5px",
-                verticalAlign: "middle"
-              }} />
+        {learningModules.map(module => {
+          const Icon = module.icon;
+          return (
+            <button key={module.title} onClick={() => go(module.title as Page)}
+              style={{
+                ...panelStyle(dark),
+                color: text,
+                textAlign: "left",
+                cursor: "pointer",
+                minHeight: 130
+              }}>
+              <div style={{
+                width: 40, height: 40, borderRadius: 12,
+                background: dark ? "#1e3a56" : "#EFF6FF",
+                color: accent, display: "grid", placeItems: "center",
+                marginBottom: 12
+              }}>
+                <Icon size={22} />
+              </div>
+              <strong>{module.title}</strong>
+              <p style={{ color: muted, fontSize: 12, marginBottom: 0 }}>
+                {module.description}
+              </p>
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ marginTop: 18 }}>
+        <button onClick={() => go("Parent Review")}
+          style={{ ...secondaryStyle, width: "100%", justifyContent: "center" }}>
+          <Users size={18} /> Parent Review
+        </button>
+      </div>
+
+      <h2 style={{ fontSize: 20, margin: "25px 0 13px" }}>Examination Centre</h2>
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "repeat(auto-fit,minmax(125px,1fr))",
+        gap: 12
+      }}>
+        {examinations.map(exam => (
+          <button key={exam.name} onClick={() => {
+            setExamName(exam.name);
+            go("Examination Centre");
+          }} style={{
+            ...panelStyle(dark),
+            color: text,
+            cursor: "pointer",
+            textAlign: "center"
+          }}>
+            {exam.image ? (
+              <img src={exam.image} alt={`${exam.name} logo`}
+                style={{ width: 65, height: 55, objectFit: "contain", margin: "0 auto 8px" }}
+                onError={e => { e.currentTarget.style.display = "none"; }} />
+            ) : (
+              <div style={{ fontSize: 26, fontWeight: 900, color: accent, margin: "10px 0" }}>
+                GCE
+              </div>
             )}
+            <strong>{exam.name}</strong>
+            <p style={{ fontSize: 11, color: muted }}>{exam.description}</p>
           </button>
         ))}
       </div>
-
-      <div style={{ marginTop: "24px" }}>
-        <label htmlFor="class-select" style={{
-          display: "block",
-          fontWeight: 700,
-          marginBottom: "10px"
-        }}>
-          Choose your class
-        </label>
-
-        <select
-          id="class-select"
-          value={selectedClass}
-          onChange={event =>
-            updateActiveProfile({ selectedClass: event.target.value })
-          }
-          style={{
-            width: "100%",
-            padding: "14px",
-            borderRadius: "10px",
-            border: "1px solid var(--border, #dbe2ea)",
-            background: "var(--card-bg, #ffffff)",
-            color: "var(--text-color, #111827)",
-            fontSize: "15px"
-          }}
-        >
-          {classes[selectedLevel].map(schoolClass => (
-            <option key={schoolClass} value={schoolClass}>
-              {schoolClass}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <div style={{ marginTop: "28px" }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "10px",
-          flexWrap: "wrap"
-        }}>
-          <div>
-            <h3 style={{ margin: 0 }}>Available Subjects</h3>
-            <p style={{
-              margin: "6px 0 0",
-              fontSize: "13px",
-              opacity: 0.7
-            }}>
-              Select all the subjects you want to study.
-            </p>
-          </div>
-
-          <span style={{
-            fontSize: "13px",
-            fontWeight: 700,
-            color: "var(--accent, #2563eb)"
-          }}>
-            {selectedSubjects.length} selected
-          </span>
-        </div>
-
-        <div style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(145px, 1fr))",
-          gap: "10px",
-          marginTop: "18px"
-        }}>
-          {availableSubjects.map(subject => {
-            const isSelected = selectedSubjects.includes(subject);
-
-            return (
-              <label
-                key={subject}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "9px",
-                  padding: "13px 10px",
-                  borderRadius: "10px",
-                  border: isSelected
-                    ? "1px solid var(--accent, #2563eb)"
-                    : "1px solid var(--border, #dbe2ea)",
-                  background: isSelected
-                    ? "var(--selected-bg, #eaf2ff)"
-                    : "var(--card-bg, #ffffff)",
-                  cursor: "pointer",
-                  fontSize: "13px",
-                  fontWeight: isSelected ? 700 : 500
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => toggleSubject(subject)}
-                  style={{
-                    width: "17px",
-                    height: "17px",
-                    accentColor: "var(--accent, #2563eb)",
-                    flexShrink: 0
-                  }}
-                />
-                <span>{subject}</span>
-              </label>
-            );
-          })}
-        </div>
-      </div>
-
-      <div style={{
-        marginTop: "28px",
-        padding: "18px",
-        borderRadius: "14px",
-        border: "1px solid var(--border, #dbe2ea)",
-        background: "var(--card-bg, #ffffff)"
-      }}>
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "10px",
-          flexWrap: "wrap"
-        }}>
-          <div>
-            <h3 style={{
-              margin: 0,
-              display: "flex",
-              alignItems: "center",
-              gap: "8px"
-            }}>
-              <BookOpenCheck size={19} />
-              My Selected Subjects
-            </h3>
-
-            <p style={{
-              fontSize: "13px",
-              opacity: 0.7,
-              margin: "6px 0 0"
-            }}>
-              {selectedClass} · Saved on this device
-            </p>
-          </div>
-
-          {selectedSubjects.length > 0 && (
-            <button
-              onClick={removeAllSubjects}
-              style={{
-                border: "none",
-                background: "transparent",
-                color: "#dc4545",
-                fontWeight: 700,
-                cursor: "pointer",
-                padding: "8px"
-              }}
-            >
-              Clear all
-            </button>
-          )}
-        </div>
-
-        {selectedSubjects.length === 0 ? (
-          <p style={{
-            marginTop: "18px",
-            fontSize: "14px",
-            opacity: 0.7
-          }}>
-            You haven't selected any subjects for this class yet.
-          </p>
-        ) : (
-          <div style={{
-            display: "flex",
-            flexWrap: "wrap",
-            gap: "8px",
-            marginTop: "16px"
-          }}>
-            {selectedSubjects.map(subject => (
-              <span
-                key={subject}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "7px",
-                  padding: "8px 11px",
-                  borderRadius: "20px",
-                  background: "var(--selected-bg, #eaf2ff)",
-                  fontSize: "13px",
-                  fontWeight: 600
-                }}
-              >
-                {subject}
-                <button
-                  onClick={() => toggleSubject(subject)}
-                  aria-label={`Remove ${subject}`}
-                  style={{
-                    border: "none",
-                    background: "transparent",
-                    color: "inherit",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                    padding: 0
-                  }}
-                >
-                  ×
-                </button>
-              </span>
-            ))}
-          </div>
-        )}
-
-        {selectedSubjects.length > 0 && (
-          <button
-            onClick={openLessonNotes}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: "8px",
-              width: "100%",
-              marginTop: "20px",
-              padding: "13px",
-              border: "none",
-              borderRadius: "10px",
-              background: "var(--accent, #2563eb)",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer"
-            }}
-          >
-            Open Lesson Notes <ArrowRight size={17} />
-          </button>
-        )}
-      </div>
-    </section>
+    </>
   );
 
-  /* ---------------- LESSON NOTES ---------------- */
+  const renderDepartments = () => {
+    const level = activeProfile.schoolLevel;
+    const availableClasses = classes[level];
+    const availableSubjects = subjects[level];
+    const current = activeProfile.selectedSubjectsByClass[
+      getSubjectKey(level, activeProfile.selectedClass)
+    ] || [];
 
-  const renderLessonNotes = () => {
-    if (!activeProfile) return null;
-
-    if (selectedSubjects.length === 0) {
-      return (
-        <section className="dashboard">
-          <div className="feature-card" style={{ textAlign: "center" }}>
-            <BookOpen size={36} />
-            <h2>Choose your subjects first</h2>
-            <p>
-              Visit Departments and select the subjects you want to study.
-              Your lesson library will be organised around those subjects.
-            </p>
-            <button
-              onClick={() => navigateTo("Departments")}
-              style={{
-                marginTop: "15px",
-                padding: "13px 18px",
-                border: "none",
-                borderRadius: "10px",
-                background: "var(--accent, #2563eb)",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer"
-              }}
-            >
-              Choose Subjects <ArrowRight size={17} />
-            </button>
-          </div>
-        </section>
-      );
-    }
-
-    if (activeLesson) {
-      const completed = isLessonCompleted(activeLesson);
-
-      return (
-        <section className="dashboard">
-          <button
-            onClick={() => setActiveLessonId(null)}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "11px 15px",
-              borderRadius: "10px",
-              border: "1px solid var(--border, #dbe2ea)",
-              background: "var(--card-bg, #ffffff)",
-              color: "var(--text-color, inherit)",
-              fontWeight: 700,
-              cursor: "pointer",
-              marginBottom: "20px"
-            }}
-          >
-            <ArrowLeft size={17} /> Back to lessons
-          </button>
-
-          <div className="feature-card">
-            <span className="eyebrow">{activeLesson.subject}</span>
-
-            <h2 style={{
-              fontSize: "clamp(23px, 5vw, 32px)",
-              marginTop: "12px"
-            }}>
-              {activeLesson.title}
-            </h2>
-
-            <p style={{
-              fontSize: "15px",
-              lineHeight: 1.8,
-              marginTop: "14px"
-            }}>
-              {activeLesson.introduction}
-            </p>
-
-            <div style={{
-              marginTop: "25px",
-              display: "grid",
-              gap: "20px"
-            }}>
-              {activeLesson.sections.map((section, index) => (
-                <div key={section.heading}>
-                  <h3 style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "9px",
-                    fontSize: "17px"
-                  }}>
-                    <span style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "8px",
-                      background: "var(--selected-bg, #eaf2ff)",
-                      color: "var(--accent, #2563eb)",
-                      fontSize: "13px"
-                    }}>
-                      {index + 1}
-                    </span>
-                    {section.heading}
-                  </h3>
-
-                  <p style={{
-                    lineHeight: 1.85,
-                    fontSize: "14px",
-                    marginTop: "9px"
-                  }}>
-                    {section.content}
-                  </p>
-                </div>
+    return (
+      <>
+        {heading("Departments", "Choose your school level, class and subjects.")}
+        {card(
+          <>
+            <label style={{ fontWeight: 700 }}>School level</label>
+            <select style={{ ...inputStyle, margin: "8px 0 16px" }}
+              value={level}
+              onChange={e => {
+                const newLevel = e.target.value as SchoolLevel;
+                updateProfile({
+                  schoolLevel: newLevel,
+                  selectedClass: classes[newLevel][0]
+                });
+              }}>
+              {Object.keys(classes).map(x => <option key={x}>{x}</option>)}
+            </select>
+            <label style={{ fontWeight: 700 }}>Class</label>
+            <select style={{ ...inputStyle, margin: "8px 0 16px" }}
+              value={activeProfile.selectedClass}
+              onChange={e => updateProfile({ selectedClass: e.target.value })}>
+              {availableClasses.map(x => <option key={x}>{x}</option>)}
+            </select>
+            <h3>Select your subjects</h3>
+            <div style={{ display: "grid", gap: 9 }}>
+              {availableSubjects.map(subject => (
+                <label key={subject} style={{
+                  display: "flex", gap: 10, alignItems: "center",
+                  padding: 10, border: `1px solid ${border}`, borderRadius: 9
+                }}>
+                  <input type="checkbox" checked={current.includes(subject)}
+                    onChange={e => {
+                      const updated = e.target.checked
+                        ? [...current, subject]
+                        : current.filter(s => s !== subject);
+                      updateProfile({
+                        selectedSubjectsByClass: {
+                          ...activeProfile.selectedSubjectsByClass,
+                          [getSubjectKey(level, activeProfile.selectedClass)]: updated
+                        }
+                      });
+                    }} />
+                  {subject}
+                </label>
               ))}
             </div>
-
-            <div style={{
-              marginTop: "28px",
-              padding: "17px",
-              borderRadius: "12px",
-              background: "var(--selected-bg, #eaf2ff)"
-            }}>
-              <h3 style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                marginTop: 0
-              }}>
-                <CheckCircle2 size={19} />
-                Key Points to Remember
-              </h3>
-
-              <ul style={{
-                paddingLeft: "20px",
-                marginBottom: 0
-              }}>
-                {activeLesson.keyPoints.map(point => (
-                  <li key={point} style={{
-                    fontSize: "14px",
-                    lineHeight: 1.8,
-                    marginBottom: "7px"
-                  }}>
-                    {point}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <button
-              onClick={() => toggleLessonCompletion(activeLesson)}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "9px",
-                width: "100%",
-                marginTop: "24px",
-                padding: "15px",
-                border: "none",
-                borderRadius: "11px",
-                background: completed
-                  ? "#15803d"
-                  : "var(--accent, #2563eb)",
-                color: "#ffffff",
-                fontWeight: 700,
-                fontSize: "14px",
-                cursor: "pointer"
-              }}
-            >
-              <CheckCircle2 size={19} />
-              {completed ? "Completed — Undo" : "Mark Lesson as Completed"}
-            </button>
-
-            <p style={{
-              textAlign: "center",
-              fontSize: "12px",
-              opacity: 0.65,
-              marginTop: "12px"
-            }}>
-              Your progress is saved in {activeProfile.name}'s profile on this device.
+            <p style={{ color: muted, fontSize: 13 }}>
+              {current.length} subject(s) selected.
             </p>
+            <button style={buttonStyle} onClick={() => go("Lesson Notes")}>
+              Continue to Lesson Notes <ArrowRight size={16} />
+            </button>
+          </>
+        )}
+      </>
+    );
+  };
+
+  const renderLessons = () => {
+    const filtered = lessonLibrary.filter(l =>
+      (lessonSubject === "All" || l.subject === lessonSubject) &&
+      (selectedSubjects.length === 0 || selectedSubjects.includes(l.subject))
+    );
+
+    if (activeLesson) {
+      const key = `${activeLesson.subject}: ${activeLesson.title}`;
+      const completed = activeProfile.completedLessons.includes(key);
+      return (
+        <>
+          <button style={secondaryStyle} onClick={() => setActiveLesson(null)}>
+            <ArrowLeft size={16} /> Back to lessons
+          </button>
+          <div style={{ marginTop: 17 }}>
+            {heading(activeLesson.title, activeLesson.subject)}
+            {card(
+              <>
+                <h3>Introduction</h3>
+                <p style={{ lineHeight: 1.8 }}>{activeLesson.introduction}</p>
+                {activeLesson.sections.map(section => (
+                  <section key={section.heading} style={{ marginTop: 22 }}>
+                    <h3>{section.heading}</h3>
+                    <p style={{ lineHeight: 1.8 }}>{section.content}</p>
+                  </section>
+                ))}
+                <h3 style={{ marginTop: 24 }}>Key Points</h3>
+                <ul style={{ lineHeight: 1.9 }}>
+                  {activeLesson.keyPoints.map(point => <li key={point}>{point}</li>)}
+                </ul>
+                <button style={buttonStyle} onClick={() => {
+                  updateProfile({
+                    completedLessons: completed
+                      ? activeProfile.completedLessons.filter(x => x !== key)
+                      : [...activeProfile.completedLessons, key]
+                  });
+                }}>
+                  <CheckCircle2 size={17} />
+                  {completed ? "Mark as not completed" : "Mark as completed"}
+                </button>
+              </>
+            )}
           </div>
-        </section>
+        </>
       );
     }
 
     return (
-      <section className="dashboard">
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "12px"
-        }}>
-          <BookOpen size={27} />
-          <h2>Lesson Notes</h2>
-        </div>
-
-        <p className="section-description">
-          Choose a subject to explore its available lessons.
-        </p>
-
-        <div style={{
-          marginTop: "18px",
-          padding: "15px",
-          borderRadius: "12px",
-          background: "var(--selected-bg, #eaf2ff)",
-          display: "flex",
-          alignItems: "center",
-          gap: "10px"
-        }}>
-          <UserRound size={19} />
-          <span style={{ fontSize: "13px" }}>
-            Learning as <strong>{activeProfile.name}</strong> · {selectedClass}
-          </span>
-        </div>
-
-        <div style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "9px",
-          marginTop: "22px"
-        }}>
-          <button
-            onClick={() => setSelectedLessonSubject("")}
-            style={{
-              padding: "10px 14px",
-              borderRadius: "22px",
-              border: selectedLessonSubject === ""
-                ? "2px solid var(--accent, #2563eb)"
-                : "1px solid var(--border, #dbe2ea)",
-              background: selectedLessonSubject === ""
-                ? "var(--selected-bg, #eaf2ff)"
-                : "var(--card-bg, #ffffff)",
-              color: "var(--text-color, inherit)",
-              fontWeight: 700,
-              cursor: "pointer"
-            }}
-          >
-            All subjects
-          </button>
-
-          {lessonSubjects.map(subject => (
-            <button
-              key={subject}
-              onClick={() => setSelectedLessonSubject(subject)}
-              style={{
-                padding: "10px 14px",
-                borderRadius: "22px",
-                border: selectedLessonSubject === subject
-                  ? "2px solid var(--accent, #2563eb)"
-                  : "1px solid var(--border, #dbe2ea)",
-                background: selectedLessonSubject === subject
-                  ? "var(--selected-bg, #eaf2ff)"
-                  : "var(--card-bg, #ffffff)",
-                color: "var(--text-color, inherit)",
-                fontWeight: 700,
-                cursor: "pointer"
-              }}
-            >
-              {subject}
-            </button>
-          ))}
-        </div>
-
-        <div style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          gap: "10px",
-          marginTop: "27px",
-          marginBottom: "14px"
-        }}>
-          <h3 style={{ margin: 0 }}>Available lessons</h3>
-          <span style={{
-            fontSize: "12px",
-            opacity: 0.7
-          }}>
-            {visibleLessons.length} lessons
-          </span>
-        </div>
-
-        {visibleLessons.length > 0 ? (
-          <div style={{
-            display: "grid",
-            gap: "12px"
-          }}>
-            {visibleLessons.map(lesson => {
-              const completed = isLessonCompleted(lesson);
-
-              return (
-                <article
-                  className="feature-card"
-                  key={lesson.id}
-                  onClick={() => setActiveLessonId(lesson.id)}
-                  style={{
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "13px"
-                  }}
-                >
-                  <div className="feature-icon" style={{ flexShrink: 0 }}>
-                    {completed
-                      ? <CheckCircle2 size={23} />
-                      : <BookOpen size={23} />}
-                  </div>
-
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{
-                      fontSize: "11px",
-                      color: "var(--accent, #2563eb)",
-                      fontWeight: 700
-                    }}>
+      <>
+        {heading("Lesson Notes", "Read lessons and record your learning progress.")}
+        <select style={{ ...inputStyle, marginBottom: 14 }}
+          value={lessonSubject}
+          onChange={e => setLessonSubject(e.target.value)}>
+          <option value="All">All available subjects</option>
+          {Array.from(new Set(lessonLibrary.map(l => l.subject))).map(s =>
+            <option key={s}>{s}</option>
+          )}
+        </select>
+        <div style={{ display: "grid", gap: 12 }}>
+          {filtered.map(lesson => {
+            const done = activeProfile.completedLessons.includes(
+              `${lesson.subject}: ${lesson.title}`
+            );
+            return (
+              <button key={lesson.id} onClick={() => setActiveLesson(lesson)}
+                style={{ ...panelStyle(dark), color: text, textAlign: "left", cursor: "pointer" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
+                  <div>
+                    <strong>{lesson.title}</strong>
+                    <p style={{ color: muted, margin: "6px 0 0", fontSize: 13 }}>
                       {lesson.subject}
-                    </span>
-
-                    <h3 style={{
-                      margin: "5px 0",
-                      fontSize: "16px"
-                    }}>
-                      {lesson.title}
-                    </h3>
-
-                    <p style={{
-                      fontSize: "12px",
-                      margin: 0
-                    }}>
-                      {completed ? "Completed" : "Not completed"}
                     </p>
                   </div>
-
-                  <ChevronRight size={20} />
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="feature-card" style={{ textAlign: "center" }}>
-            <BookOpen size={32} />
-            <h3>No prepared lessons yet</h3>
-            <p>
-              We haven't added notes for this subject yet.
-              More lessons will be added to the library.
+                  {done && <CheckCircle2 color="#16A34A" />}
+                </div>
+              </button>
+            );
+          })}
+          {filtered.length === 0 && card(
+            <p style={{ color: muted }}>
+              No lesson is available for this selection yet. More lessons can be added to the content library.
             </p>
-          </div>
-        )}
-
-        <div className="feature-card" style={{ marginTop: "24px" }}>
-          <h3>Your lesson progress</h3>
-
-          <p>
-            {completedLessons.length} lesson
-            {completedLessons.length === 1 ? "" : "s"} completed in this profile.
-          </p>
-
-          <div style={{
-            height: "9px",
-            borderRadius: "10px",
-            background: "var(--border, #dbe2ea)",
-            overflow: "hidden",
-            marginTop: "12px"
-          }}>
-            <div style={{
-              height: "100%",
-              width: `${
-                profileLessons.length
-                  ? Math.min(
-                      100,
-                      (profileLessons.filter(isLessonCompleted).length /
-                        profileLessons.length) * 100
-                    )
-                  : 0
-              }%`,
-              background: "var(--accent, #2563eb)",
-              borderRadius: "10px"
-            }} />
-          </div>
-
-          <p style={{
-            fontSize: "12px",
-            marginTop: "9px"
-          }}>
-            {profileLessons.filter(isLessonCompleted).length} of {profileLessons.length} available lessons completed.
-          </p>
+          )}
         </div>
-      </section>
+      </>
     );
   };
 
-  /* ---------------- PARENT REVIEW ---------------- */
+  const [quizSubject, setQuizSubject] = useState("Mathematics");
+  const [quizDifficulty, setQuizDifficulty] = useState("All");
+  const [quizCount, setQuizCount] = useState("5");
+  const [quizQuestions, setQuizQuestions] = useState<Question[]>([]);
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, number>>({});
+  const [quizIndex, setQuizIndex] = useState(0);
+  const [quizFinished, setQuizFinished] = useState(false);
+  const [quizSaved, setQuizSaved] = useState(false);
 
-  const renderParentReview = () => {
-    const totalQuizzes = profiles.reduce(
-      (total, profile) => total + (profile.quizResults?.length || 0),
-      0
-    );
+  const availableQuizQuestions = questionBank.filter(q =>
+    q.subject === quizSubject &&
+    (quizDifficulty === "All" || q.difficulty === quizDifficulty)
+  );
 
-    const totalLessons = profiles.reduce(
-      (total, profile) => total + (profile.completedLessons?.length || 0),
-      0
-    );
+  const startQuiz = () => {
+    const selected = availableQuizQuestions.slice(0, Number(quizCount));
+    if (!selected.length) return;
+    setQuizQuestions(selected);
+    setQuizAnswers({});
+    setQuizIndex(0);
+    setQuizFinished(false);
+    setQuizSaved(false);
+  };
 
-    const totalSubjects = profiles.reduce(
-      (total, profile) =>
-        total +
-        Object.values(profile.selectedSubjectsByClass || {})
-          .reduce(
-            (count, subjects) =>
-              count + (Array.isArray(subjects) ? subjects.length : 0),
-            0
-          ),
-      0
-    );
+  const finishQuiz = () => {
+    if (quizFinished || !quizQuestions.length) return;
+    setQuizFinished(true);
+    if (!quizSaved) {
+      const score = quizQuestions.filter(q => quizAnswers[q.id] === q.answer).length;
+      updateProfile({
+        quizResults: [
+          ...activeProfile.quizResults,
+          { subject: quizSubject, score, total: quizQuestions.length, date: new Date().toLocaleDateString() }
+        ]
+      });
+      setQuizSaved(true);
+    }
+  };
 
-    return (
-      <section className="dashboard">
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "12px",
-          marginBottom: "10px"
-        }}>
-          <Users size={28} />
-          <h2>Parent Review</h2>
-        </div>
-
-        <p className="section-description">
-          Review each student's subjects, completed lessons and recorded quiz performance.
-        </p>
-
-        <div className="feature-card" style={{ marginTop: "22px" }}>
-          <div className="feature-icon">
-            <BarChart3 size={25} />
-          </div>
-
-          <h3>Family overview</h3>
-          <p>
-            Summary of the learning information currently saved on this device.
+  const renderQuiz = () => (
+    <>
+      {heading("Quiz & CBT", "Practise with questions and review your answers.")}
+      {!quizQuestions.length ? card(
+        <>
+          <label>Subject</label>
+          <select style={{ ...inputStyle, margin: "7px 0 14px" }}
+            value={quizSubject} onChange={e => setQuizSubject(e.target.value)}>
+            {Array.from(new Set(questionBank.map(q => q.subject))).map(s =>
+              <option key={s}>{s}</option>
+            )}
+          </select>
+          <label>Difficulty</label>
+          <select style={{ ...inputStyle, margin: "7px 0 14px" }}
+            value={quizDifficulty} onChange={e => setQuizDifficulty(e.target.value)}>
+            <option>All</option><option>Easy</option><option>Medium</option><option>Hard</option>
+          </select>
+          <label>Number of questions</label>
+          <select style={{ ...inputStyle, margin: "7px 0 14px" }}
+            value={quizCount} onChange={e => setQuizCount(e.target.value)}>
+            <option value="5">5 questions</option>
+            <option value="10">10 questions</option>
+            <option value="20">20 questions</option>
+          </select>
+          <p style={{ color: muted, fontSize: 13 }}>
+            {availableQuizQuestions.length} practice question(s) available for this selection.
           </p>
-
-          <div style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-            gap: "10px",
-            marginTop: "18px"
-          }}>
-            {[
-              { label: "Students", value: profiles.length },
-              { label: "Subjects", value: totalSubjects },
-              { label: "Lessons", value: totalLessons },
-              { label: "Quizzes", value: totalQuizzes }
-            ].map(item => (
-              <div key={item.label} style={{
-                padding: "14px 8px",
-                textAlign: "center",
-                borderRadius: "11px",
-                background: "var(--selected-bg, #eaf2ff)"
+          <button style={buttonStyle} disabled={!availableQuizQuestions.length}
+            onClick={startQuiz}>
+            Start Quiz <ArrowRight size={16} />
+          </button>
+          {!availableQuizQuestions.length && (
+            <p style={{ color: muted }}>Question bank coming soon for this selection.</p>
+          )}
+        </>
+      ) : quizFinished ? (
+        <>
+          <h2>Quiz completed!</h2>
+          <h1 style={{ fontSize: 38, color: accent }}>
+            {quizQuestions.filter(q => quizAnswers[q.id] === q.answer).length}
+            /{quizQuestions.length}
+          </h1>
+          <p>Your result has been added to My Learning and Parent Review.</p>
+          {quizQuestions.map((q, i) => (
+            <div key={q.id} style={{ borderTop: `1px solid ${border}`, padding: "13px 0" }}>
+              <strong>{i + 1}. {q.question}</strong>
+              <p style={{ color: quizAnswers[q.id] === q.answer ? "#16A34A" : "#DC2626" }}>
+                Your answer: {q.options[quizAnswers[q.id]] ?? "Not answered"}
+              </p>
+              <p style={{ color: muted }}>Correct answer: {q.options[q.answer]}</p>
+              <p>{q.explanation}</p>
+            </div>
+          ))}
+          <button style={buttonStyle} onClick={() => {
+            setQuizQuestions([]);
+            setQuizFinished(false);
+            setQuizAnswers({});
+          }}>Back to quiz setup</button>
+        </>
+      ) : (
+        <>
+          <p style={{ color: muted }}>
+            Question {quizIndex + 1} of {quizQuestions.length}
+          </p>
+          <div style={{ height: 7, background: border, borderRadius: 8, marginBottom: 20 }}>
+            <div style={{ width: `${((quizIndex + 1) / quizQuestions.length) * 100}%`, height: "100%", background: accent, borderRadius: 8 }} />
+          </div>
+          <h3>{quizQuestions[quizIndex].question}</h3>
+          <div style={{ display: "grid", gap: 10 }}>
+            {quizQuestions[quizIndex].options.map((option, i) => (
+              <button key={option} onClick={() =>
+                setQuizAnswers(old => ({ ...old, [quizQuestions[quizIndex].id]: i }))
+              } style={{
+                ...secondaryStyle,
+                borderColor: quizAnswers[quizQuestions[quizIndex].id] === i ? accent : border,
+                background: quizAnswers[quizQuestions[quizIndex].id] === i
+                  ? dark ? "#15344c" : "#DBEAFE" : dark ? "#162235" : "#FFFFFF",
+                textAlign: "left"
               }}>
-                <strong style={{
-                  display: "block",
-                  fontSize: "22px"
-                }}>
-                  {item.value}
-                </strong>
-                <span style={{ fontSize: "12px", opacity: 0.75 }}>
-                  {item.label}
-                </span>
-              </div>
+                <strong>{String.fromCharCode(65 + i)}.</strong> {option}
+              </button>
             ))}
           </div>
-        </div>
-
-        <h3 style={{ marginTop: "28px", marginBottom: "14px" }}>
-          Individual student reports
-        </h3>
-
-        {profiles.length === 0 ? (
-          <div className="feature-card">
-            <Users size={30} />
-            <h3>No student profiles</h3>
-            <p>Create a profile to begin reviewing learning information.</p>
+          <div style={{ display: "flex", gap: 9, marginTop: 20, flexWrap: "wrap" }}>
+            <button style={secondaryStyle} disabled={quizIndex === 0}
+              onClick={() => setQuizIndex(i => i - 1)}>
+              <ChevronLeft size={16} /> Previous
+            </button>
+            {quizIndex < quizQuestions.length - 1 ? (
+              <button style={buttonStyle} onClick={() => setQuizIndex(i => i + 1)}>
+                Next <ChevronRight size={16} />
+              </button>
+            ) : (
+              <button style={buttonStyle} onClick={finishQuiz}>Submit Quiz</button>
+            )}
           </div>
-        ) : (
-          profiles.map(profile => {
-            const subjectsByClass = profile.selectedSubjectsByClass || {};
-            const lessonList = profile.completedLessons || [];
-            const quizList = profile.quizResults || [];
+        </>
+      )}
+    )}
+    </>
+  );
 
-            const subjectCount = Object.values(subjectsByClass)
-              .reduce(
-                (count, subjects) =>
-                  count + (Array.isArray(subjects) ? subjects.length : 0),
-                0
-              );
+  const [flashFront, setFlashFront] = useState("");
+  const [flashBack, setFlashBack] = useState("");
+  const [flashIndex, setFlashIndex] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const flashcards = activeProfile.flashcards || [];
 
-            const validResults = quizList.filter(
-              result =>
-                Number.isFinite(result.score) &&
-                Number.isFinite(result.total) &&
-                result.total > 0
-            );
-
-            const percentages = validResults.map(
-              result => (result.score / result.total) * 100
-            );
-
-            const averageScore = percentages.length
-              ? percentages.reduce((sum, value) => sum + value, 0) /
-                percentages.length
-              : null;
-
-            const bestScore = percentages.length
-              ? Math.max(...percentages)
-              : null;
-
-            const isExpanded = expandedReviewId === profile.id;
-
-            return (
-              <article
-                className="feature-card"
-                key={profile.id}
-                style={{ marginTop: "14px" }}
-              >
-                <div style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "12px"
-                }}>
-                  <div style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "12px",
-                    minWidth: 0
-                  }}>
-                    <div className="feature-icon">
-                      <UserRound size={23} />
-                    </div>
-
-                    <div>
-                      <h3 style={{ margin: 0 }}>{profile.name}</h3>
-                      <p style={{ margin: "5px 0 0" }}>
-                        {profile.schoolLevel} · {profile.selectedClass}
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    onClick={() =>
-                      setExpandedReviewId(isExpanded ? null : profile.id)
-                    }
-                    aria-label={
-                      isExpanded
-                        ? `Close ${profile.name} report`
-                        : `Open ${profile.name} report`
-                    }
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "5px",
-                      padding: "9px",
-                      border: "1px solid var(--border, #dbe2ea)",
-                      borderRadius: "9px",
-                      background: "var(--card-bg, #ffffff)",
-                      color: "var(--text-color, inherit)",
-                      cursor: "pointer"
-                    }}
-                  >
-                    {isExpanded
-                      ? <ChevronUp size={19} />
-                      : <ChevronDown size={19} />}
-                  </button>
-                </div>
-
-                <div style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                  gap: "8px",
-                  marginTop: "20px"
-                }}>
-                  {[
-                    { label: "Subjects", value: subjectCount },
-                    { label: "Lessons", value: lessonList.length },
-                    { label: "Quizzes", value: quizList.length }
-                  ].map(item => (
-                    <div key={item.label} style={{
-                      padding: "12px 5px",
-                      textAlign: "center",
-                      borderRadius: "10px",
-                      background: "var(--selected-bg, #eaf2ff)"
-                    }}>
-                      <strong style={{
-                        display: "block",
-                        fontSize: "20px"
-                      }}>
-                        {item.value}
-                      </strong>
-                      <span style={{
-                        fontSize: "11px",
-                        opacity: 0.75
-                      }}>
-                        {item.label}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-
-                {isExpanded && (
-                  <div style={{
-                    marginTop: "22px",
-                    paddingTop: "20px",
-                    borderTop: "1px solid var(--border, #dbe2ea)"
-                  }}>
-                    <h3 style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      fontSize: "16px"
-                    }}>
-                      <BarChart3 size={19} />
-                      Learning summary
-                    </h3>
-
-                    <div style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-                      gap: "10px",
-                      marginTop: "13px"
-                    }}>
-                      <div style={{
-                        padding: "13px",
-                        borderRadius: "10px",
-                        background: "var(--selected-bg, #eaf2ff)"
-                      }}>
-                        <span style={{ fontSize: "12px", opacity: 0.75 }}>
-                          Average quiz score
-                        </span>
-                        <strong style={{
-                          display: "block",
-                          fontSize: "20px",
-                          marginTop: "5px"
-                        }}>
-                          {averageScore === null
-                            ? "—"
-                            : `${averageScore.toFixed(1)}%`}
-                        </strong>
-                      </div>
-
-                      <div style={{
-                        padding: "13px",
-                        borderRadius: "10px",
-                        background: "var(--selected-bg, #eaf2ff)"
-                      }}>
-                        <span style={{ fontSize: "12px", opacity: 0.75 }}>
-                          Best quiz score
-                        </span>
-                        <strong style={{
-                          display: "block",
-                          fontSize: "20px",
-                          marginTop: "5px"
-                        }}>
-                          {bestScore === null
-                            ? "—"
-                            : `${bestScore.toFixed(1)}%`}
-                        </strong>
-                      </div>
-                    </div>
-
-                    <div style={{ marginTop: "22px" }}>
-                      <h4 style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        marginBottom: "12px"
-                      }}>
-                        <GraduationCap size={18} />
-                        Selected subjects by class
-                      </h4>
-
-                      {Object.entries(subjectsByClass).filter(
-                        ([, subjects]) =>
-                          Array.isArray(subjects) && subjects.length > 0
-                      ).length === 0 ? (
-                        <p style={{ fontSize: "13px", opacity: 0.7 }}>
-                          No subjects have been selected yet.
-                        </p>
-                      ) : (
-                        Object.entries(subjectsByClass).map(([className, subjects]) => {
-                          if (!Array.isArray(subjects) || subjects.length === 0) {
-                            return null;
-                          }
-
-                          return (
-                            <div key={className} style={{
-                              marginBottom: "14px",
-                              padding: "13px",
-                              borderRadius: "10px",
-                              border: "1px solid var(--border, #dbe2ea)"
-                            }}>
-                              <strong style={{ fontSize: "13px" }}>
-                                {className}
-                              </strong>
-
-                              <div style={{
-                                display: "flex",
-                                flexWrap: "wrap",
-                                gap: "7px",
-                                marginTop: "10px"
-                              }}>
-                                {subjects.map(subject => (
-                                  <span key={subject} style={{
-                                    padding: "7px 10px",
-                                    borderRadius: "18px",
-                                    background: "var(--selected-bg, #eaf2ff)",
-                                    fontSize: "12px"
-                                  }}>
-                                    {subject}
-                                  </span>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-
-                    <div style={{ marginTop: "22px" }}>
-                      <h4 style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        marginBottom: "12px"
-                      }}>
-                        <BookCheck size={18} />
-                        Completed lessons
-                      </h4>
-
-                      {lessonList.length === 0 ? (
-                        <p style={{ fontSize: "13px", opacity: 0.7 }}>
-                          No completed lessons have been recorded yet.
-                        </p>
-                      ) : (
-                        <div style={{
-                          display: "grid",
-                          gap: "8px"
-                        }}>
-                          {lessonList.map((lesson, index) => (
-                            <div key={`${lesson}-${index}`} style={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: "9px",
-                              padding: "10px",
-                              borderRadius: "9px",
-                              background: "var(--selected-bg, #eaf2ff)",
-                              fontSize: "13px"
-                            }}>
-                              <CheckCircle2 size={17} />
-                              <span>{lesson}</span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <div style={{ marginTop: "22px" }}>
-                      <h4 style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "8px",
-                        marginBottom: "12px"
-                      }}>
-                        <Award size={18} />
-                        Quiz history
-                      </h4>
-
-                      {quizList.length === 0 ? (
-                        <p style={{ fontSize: "13px", opacity: 0.7 }}>
-                          No quiz results have been recorded yet.
-                        </p>
-                      ) : (
-                        <div style={{
-                          display: "grid",
-                          gap: "10px"
-                        }}>
-                          {quizList.map((result, index) => {
-                            const validTotal =
-                              Number.isFinite(result.total) && result.total > 0;
-
-                            const percentage = validTotal
-                              ? (result.score / result.total) * 100
-                              : null;
-
-                            return (
-                              <div key={`${result.subject}-${result.date}-${index}`} style={{
-                                padding: "13px",
-                                borderRadius: "10px",
-                                border: "1px solid var(--border, #dbe2ea)"
-                              }}>
-                                <div style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  gap: "10px",
-                                  flexWrap: "wrap"
-                                }}>
-                                  <strong style={{ fontSize: "13px" }}>
-                                    {result.subject}
-                                  </strong>
-
-                                  <strong style={{
-                                    fontSize: "13px",
-                                    color: "var(--accent, #2563eb)"
-                                  }}>
-                                    {result.score}/{result.total}
-                                  </strong>
-                                </div>
-
-                                {percentage !== null && (
-                                  <div style={{
-                                    height: "7px",
-                                    borderRadius: "10px",
-                                    background: "var(--border, #dbe2ea)",
-                                    overflow: "hidden",
-                                    marginTop: "10px"
-                                  }}>
-                                    <div style={{
-                                      height: "100%",
-                                      width: `${Math.max(0, Math.min(100, percentage))}%`,
-                                      borderRadius: "10px",
-                                      background: "var(--accent, #2563eb)"
-                                    }} />
-                                  </div>
-                                )}
-
-                                <div style={{
-                                  display: "flex",
-                                  justifyContent: "space-between",
-                                  gap: "8px",
-                                  marginTop: "8px",
-                                  fontSize: "12px",
-                                  opacity: 0.7
-                                }}>
-                                  <span>{result.date || "Date not recorded"}</span>
-                                  <span>
-                                    {percentage === null
-                                      ? "Percentage unavailable"
-                                      : `${percentage.toFixed(1)}%`}
-                                  </span>
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-
-                    <p style={{
-                      fontSize: "12px",
-                      opacity: 0.65,
-                      marginTop: "20px"
-                    }}>
-                      CBT results and study-time reports will appear here
-                      when those activities are implemented and begin saving data.
-                    </p>
-                  </div>
-                )}
-
-                <button
-                  onClick={() =>
-                    setExpandedReviewId(isExpanded ? null : profile.id)
-                  }
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    gap: "8px",
-                    width: "100%",
-                    marginTop: "18px",
-                    padding: "12px",
-                    borderRadius: "10px",
-                    border: "1px solid var(--border, #dbe2ea)",
-                    background: "var(--card-bg, #ffffff)",
-                    color: "var(--text-color, inherit)",
-                    fontWeight: 700,
-                    cursor: "pointer"
-                  }}
-                >
-                  {isExpanded ? "Close student report" : "View full student report"}
-                  {isExpanded ? <ChevronUp size={17} /> : <ArrowRight size={17} />}
-                </button>
-              </article>
-            );
-          })
-        )}
-
-        <p style={{
-          fontSize: "12px",
-          opacity: 0.65,
-          marginTop: "20px"
-        }}>
-          Parent Review is available to anyone who can use this device.
-          It does not have a password or PIN.
-        </p>
-      </section>
-    );
-  };
-
-  /* ---------------- OTHER MODULES ---------------- */
-
-  const renderModulePage = () => {
-    const currentModule = learningModules.find(
-      module => module.title === activePage
-    );
-
-    if (!currentModule) return null;
-
-    const Icon = currentModule.icon;
-
-    const descriptions: Record<string, string> = {
-      "AI Tutor": "Get help understanding subjects, asking questions and learning new concepts.",
-      "Spelling Bee": "Practise spelling, improve your vocabulary and learn the meanings of words.",
-      "Study Planner": "Organise your study activities and keep track of your learning tasks.",
-      "Quiz & CBT": "Test your understanding with quizzes and computer-based practice.",
-      "Flashcards": "Create and review flashcards to help you remember important information.",
-      "PDF Reader": "Open and read your learning documents in one place.",
-      "My Learning": "Keep track of your selected subjects and continue your learning journey."
-    };
-
-    return (
-      <section className="dashboard">
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "14px",
-          marginBottom: "20px"
-        }}>
-          <div className="feature-icon">
-            <Icon size={27} />
-          </div>
-
-          <div>
-            <h2 style={{ margin: 0 }}>{activePage}</h2>
-            <p style={{
-              margin: "5px 0 0",
-              fontSize: "13px",
-              opacity: 0.7
+  const renderFlashcards = () => (
+    <>
+      {heading("Flashcards", "Create revision cards and test your memory.")}
+      {card(
+        <>
+          <h3>Create a flashcard</h3>
+          <input style={{ ...inputStyle, marginBottom: 9 }}
+            placeholder="Question or front of card"
+            value={flashFront} onChange={e => setFlashFront(e.target.value)} />
+          <textarea style={{ ...inputStyle, minHeight: 75 }}
+            placeholder="Answer or back of card"
+            value={flashBack} onChange={e => setFlashBack(e.target.value)} />
+          <button style={{ ...buttonStyle, marginTop: 10 }}
+            disabled={!flashFront.trim() || !flashBack.trim()}
+            onClick={() => {
+              updateProfile({
+                flashcards: [...flashcards, {
+                  id: createId(), front: flashFront.trim(),
+                  back: flashBack.trim(), mastered: false
+                }]
+              });
+              setFlashFront("");
+              setFlashBack("");
             }}>
-              SMART LEARN
+            <Plus size={16} /> Add card
+          </button>
+        </>
+      )}
+      <p style={{ color: muted }}>
+        {flashcards.length} cards · {flashcards.filter(c => c.mastered).length} mastered
+      </p>
+      {flashcards.length > 0 && (
+        <>
+          <button onClick={() => setFlipped(v => !v)}
+            style={{
+              ...panelStyle(dark), color: text, width: "100%",
+              minHeight: 180, cursor: "pointer", marginBottom: 12
+            }}>
+            <p style={{ color: muted, fontSize: 12 }}>
+              {flipped ? "ANSWER" : "QUESTION"} · Tap to flip
             </p>
+            <h2>{flipped ? flashcards[flashIndex]?.back : flashcards[flashIndex]?.front}</h2>
+            <RotateCw color={accent} />
+          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button style={secondaryStyle}
+              onClick={() => { setFlashIndex(i => (i - 1 + flashcards.length) % flashcards.length); setFlipped(false); }}>
+              <ChevronLeft size={16} /> Previous
+            </button>
+            <button style={secondaryStyle}
+              onClick={() => { setFlashIndex(i => (i + 1) % flashcards.length); setFlipped(false); }}>
+              Next <ChevronRight size={16} />
+            </button>
+            <button style={buttonStyle} onClick={() => {
+              const id = flashcards[flashIndex].id;
+              updateProfile({ flashcards: flashcards.map(c =>
+                c.id === id ? { ...c, mastered: !c.mastered } : c
+              ) });
+            }}>
+              {flashcards[flashIndex].mastered ? "Review again" : "I know this"}
+            </button>
+          </div>
+        </>
+      )}
+      {flashcards.map(f => (
+        <div key={f.id} style={{ ...panelStyle(dark), marginTop: 10 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+            <div>
+              <strong>{f.front}</strong>
+              <p style={{ color: muted, marginBottom: 0 }}>{f.mastered ? "Mastered" : "Needs revision"}</p>
+            </div>
+            <button style={secondaryStyle} onClick={() =>
+              updateProfile({ flashcards: flashcards.filter(x => x.id !== f.id) })
+            }><Trash2 size={16} /></button>
           </div>
         </div>
+      ))}
+    </>
+  );
 
-        <p className="section-description">
-          {descriptions[activePage]}
-        </p>
+  const [taskTitle, setTaskTitle] = useState("");
+  const [taskSubject, setTaskSubject] = useState("");
+  const [taskDate, setTaskDate] = useState("");
+  const tasks = activeProfile.plannerTasks || [];
 
-        {activePage === "My Learning" ? (
-          <>
-            <div className="feature-card" style={{ marginTop: "22px" }}>
-              <h3>Your current subjects</h3>
-              <p>{selectedClass}</p>
-
-              {selectedSubjects.length === 0 ? (
-                <p>No subjects selected yet.</p>
-              ) : (
-                <div style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "8px",
-                  marginTop: "12px"
-                }}>
-                  {selectedSubjects.map(subject => (
-                    <span key={subject} style={{
-                      padding: "8px 11px",
-                      borderRadius: "18px",
-                      background: "var(--selected-bg, #eaf2ff)",
-                      fontSize: "13px"
-                    }}>
-                      {subject}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <button
-                onClick={() => navigateTo("Departments")}
-                style={{
-                  marginTop: "17px",
-                  padding: "11px 14px",
-                  border: "1px solid var(--border, #dbe2ea)",
-                  borderRadius: "9px",
-                  background: "var(--card-bg, #ffffff)",
-                  color: "var(--text-color, inherit)",
-                  fontWeight: 700,
-                  cursor: "pointer"
-                }}
-              >
-                Manage Subjects
-              </button>
+  const renderPlanner = () => (
+    <>
+      {heading("Study Planner", "Plan your learning activities and keep track of them.")}
+      {card(
+        <>
+          <h3>Add a study task</h3>
+          <input style={{ ...inputStyle, marginBottom: 9 }}
+            placeholder="What do you want to study?"
+            value={taskTitle} onChange={e => setTaskTitle(e.target.value)} />
+          <input style={{ ...inputStyle, marginBottom: 9 }}
+            placeholder="Subject (optional)"
+            value={taskSubject} onChange={e => setTaskSubject(e.target.value)} />
+          <label>Due date</label>
+          <input type="date" style={{ ...inputStyle, margin: "7px 0 12px" }}
+            value={taskDate} onChange={e => setTaskDate(e.target.value)} />
+          <button style={buttonStyle} disabled={!taskTitle.trim()}
+            onClick={() => {
+              updateProfile({ plannerTasks: [...tasks, {
+                id: createId(), title: taskTitle.trim(),
+                subject: taskSubject, dueDate: taskDate, completed: false
+              }] });
+              setTaskTitle("");
+              setTaskSubject("");
+              setTaskDate("");
+            }}>
+            <Plus size={16} /> Add task
+          </button>
+        </>
+      )}
+      <h3 style={{ marginTop: 20 }}>Your tasks</h3>
+      {tasks.length === 0 && <p style={{ color: muted }}>No study tasks yet.</p>}
+      {tasks.map(task => (
+        <div key={task.id} style={{ ...panelStyle(dark), marginBottom: 10 }}>
+          <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
+            <input type="checkbox" checked={task.completed}
+              onChange={e => updateProfile({
+                plannerTasks: tasks.map(t =>
+                  t.id === task.id ? { ...t, completed: e.target.checked } : t
+                )
+              })} />
+            <div style={{ flex: 1 }}>
+              <strong style={{ textDecoration: task.completed ? "line-through" : "none" }}>
+                {task.title}
+              </strong>
+              <p style={{ color: muted, fontSize: 13, margin: "5px 0 0" }}>
+                {task.subject || "General study"} {task.dueDate ? `· Due ${task.dueDate}` : ""}
+              </p>
             </div>
+            <button style={secondaryStyle} onClick={() =>
+              updateProfile({ plannerTasks: tasks.filter(t => t.id !== task.id) })
+            }><Trash2 size={15} /></button>
+          </div>
+        </div>
+      ))}
+    </>
+  );
 
-            <div className="feature-card" style={{ marginTop: "15px" }}>
-              <h3>Completed lessons</h3>
-              <p>{completedLessons.length} lessons completed.</p>
-              <button
-                onClick={openLessonNotes}
-                style={{
-                  marginTop: "12px",
-                  padding: "12px 15px",
-                  border: "none",
-                  borderRadius: "9px",
-                  background: "var(--accent, #2563eb)",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  cursor: "pointer"
-                }}
-              >
-                Continue Learning <ArrowRight size={16} />
-              </button>
+  const [wordIndex, setWordIndex] = useState(0);
+  const [spellingAnswer, setSpellingAnswer] = useState("");
+  const [spellingChecked, setSpellingChecked] = useState(false);
+  const [spellingCorrect, setSpellingCorrect] = useState(false);
+
+  const speakWord = () => {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(spellingWords[wordIndex].word);
+      utterance.lang = "en-GB";
+      window.speechSynthesis.speak(utterance);
+    }
+  };
+
+  const renderSpelling = () => (
+    <>
+      {heading("Spelling Bee", "Listen to a word, spell it and check your answer.")}
+      {card(
+        <>
+          <p style={{ color: muted }}>Word {wordIndex + 1} of {spellingWords.length}</p>
+          <div style={{ textAlign: "center", padding: "20px 0" }}>
+            <Volume2 size={42} color={accent} />
+            <h2>Listen to the word</h2>
+            <button style={buttonStyle} onClick={speakWord}>
+              <Volume2 size={17} /> Play word
+            </button>
+          </div>
+          <input style={inputStyle}
+            placeholder="Type the spelling here"
+            value={spellingAnswer}
+            disabled={spellingChecked}
+            onChange={e => setSpellingAnswer(e.target.value)} />
+          {!spellingChecked ? (
+            <button style={{ ...buttonStyle, marginTop: 12 }}
+              disabled={!spellingAnswer.trim()}
+              onClick={() => {
+                const correct = spellingAnswer.trim().toLowerCase() ===
+                  spellingWords[wordIndex].word.toLowerCase();
+                setSpellingCorrect(correct);
+                setSpellingChecked(true);
+                updateProfile({
+                  spellingStats: {
+                    correct: (activeProfile.spellingStats?.correct || 0) + (correct ? 1 : 0),
+                    attempts: (activeProfile.spellingStats?.attempts || 0) + 1
+                  }
+                });
+              }}>Check spelling</button>
+          ) : (
+            <div style={{ marginTop: 15 }}>
+              <h3 style={{ color: spellingCorrect ? "#16A34A" : "#DC2626" }}>
+                {spellingCorrect ? "Correct!" : "Not quite. The correct spelling is " + spellingWords[wordIndex].word}
+              </h3>
+              <p>{spellingWords[wordIndex].meaning}</p>
+              <button style={buttonStyle} onClick={() => {
+                setWordIndex(i => (i + 1) % spellingWords.length);
+                setSpellingAnswer("");
+                setSpellingChecked(false);
+              }}>Next word <ArrowRight size={16} /></button>
             </div>
-          </>
-        ) : (
-          <div className="feature-card" style={{
-            marginTop: "24px",
-            cursor: "default"
-          }}>
-            <div className="feature-icon">
-              <Icon size={30} />
-            </div>
+          )}
+          <p style={{ color: muted, fontSize: 13 }}>
+            Correct: {activeProfile.spellingStats?.correct || 0} /
+            {activeProfile.spellingStats?.attempts || 0} attempts
+          </p>
+        </>
+      )}
+    </>
+  );
 
-            <h3>{activePage} workspace</h3>
+  const [tutorQuestion, setTutorQuestion] = useState("");
+  const [tutorSubject, setTutorSubject] = useState("");
+  const [tutorLoading, setTutorLoading] = useState(false);
+  const [tutorError, setTutorError] = useState("");
+  const tutorMessages = activeProfile.tutorMessages || [];
 
-            <p>
-              This page is ready for its dedicated learning features.
-              We will connect its actual functionality as we build each module.
-            </p>
+  const askTutor = async () => {
+    if (!tutorQuestion.trim() || tutorLoading) return;
+    const question = tutorQuestion.trim();
+    const subject = tutorSubject || selectedSubjects[0] || "General";
+    const updatedMessages: TutorMessage[] = [
+      ...tutorMessages,
+      { role: "user", content: question }
+    ];
+    updateProfile({ tutorMessages: updatedMessages.slice(-30) });
+    setTutorQuestion("");
+    setTutorLoading(true);
+    setTutorError("");
+    try {
+      const response = await fetch(AI_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          question,
+          subject,
+          schoolLevel: activeProfile.schoolLevel,
+          className: activeProfile.selectedClass
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || data.message || `Request failed (${response.status})`);
+      }
+      if (!data.answer || typeof data.answer !== "string") {
+        throw new Error("The AI service returned no answer. Please try again.");
+      }
+      updateProfile({
+        tutorMessages: [
+          ...updatedMessages,
+          { role: "assistant", content: data.answer }
+        ].slice(-30)
+      });
+    } catch (error) {
+      setTutorError(error instanceof Error ? error.message : "Unable to reach the AI Tutor.");
+    } finally {
+      setTutorLoading(false);
+    }
+  };
+
+  const renderTutor = () => (
+    <>
+      {heading("AI Tutor", "Ask questions and get explanations for your schoolwork.")}
+      <div style={{ ...panelStyle(dark), minHeight: 260, marginBottom: 12 }}>
+        {tutorMessages.length === 0 && (
+          <div style={{ textAlign: "center", padding: 25, color: muted }}>
+            <BrainCircuit size={42} color={accent} />
+            <h3>What would you like to learn?</h3>
+            <p>Ask a question about a topic you are studying.</p>
           </div>
         )}
-      </section>
+        {tutorMessages.map((message, i) => (
+          <div key={i} style={{
+            background: message.role === "user"
+              ? dark ? "#1d4160" : "#DBEAFE"
+              : dark ? "#0e1a2a" : "#F1F5F9",
+            padding: 13, borderRadius: 12, marginBottom: 10,
+            marginLeft: message.role === "user" ? 20 : 0
+          }}>
+            <strong style={{ fontSize: 12, color: accent }}>
+              {message.role === "user" ? "YOU" : "SMART LEARN TUTOR"}
+            </strong>
+            <p style={{ whiteSpace: "pre-wrap", lineHeight: 1.7, marginBottom: 0 }}>
+              {message.content}
+            </p>
+          </div>
+        ))}
+        {tutorLoading && <p style={{ color: muted }}>Tutor is preparing an answer...</p>}
+      </div>
+      {tutorError && (
+        <p style={{ color: "#DC2626", fontSize: 13 }}>
+          {tutorError}
+        </p>
+      )}
+      <label>Subject</label>
+      <select style={{ ...inputStyle, margin: "7px 0 10px" }}
+        value={tutorSubject} onChange={e => setTutorSubject(e.target.value)}>
+        <option value="">Choose automatically</option>
+        {Array.from(new Set([...selectedSubjects, ...subjects[activeProfile.schoolLevel]])).map(s =>
+          <option key={s}>{s}</option>
+        )}
+      </select>
+      <textarea style={{ ...inputStyle, minHeight: 85 }}
+        placeholder="Ask your question..."
+        value={tutorQuestion}
+        onChange={e => setTutorQuestion(e.target.value)} />
+      <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+        <button style={buttonStyle} disabled={!tutorQuestion.trim() || tutorLoading}
+          onClick={askTutor}>
+          <Send size={16} /> {tutorLoading ? "Sending..." : "Ask Tutor"}
+        </button>
+        <button style={secondaryStyle} onClick={() => {
+          updateProfile({ tutorMessages: [] });
+          setTutorError("");
+        }}>Clear chat</button>
+      </div>
+      <p style={{ color: muted, fontSize: 12, marginTop: 12 }}>
+        Check important information with your teacher or textbook. AI answers can sometimes be incorrect.
+      </p>
+    </>
+  );
+
+  const [pdfUrl, setPdfUrl] = useState("");
+  const [pdfName, setPdfName] = useState("");
+  const [pdfError, setPdfError] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    };
+  }, [pdfUrl]);
+
+  const renderPdf = () => (
+    <>
+      {heading("PDF Reader", "Open a PDF document stored on your device.")}
+      {card(
+        <>
+          <label style={{ ...buttonStyle, cursor: "pointer" }}>
+            <Upload size={17} /> Choose PDF
+            <input type="file" accept="application/pdf" hidden
+              onChange={e => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+                  setPdfError("Please select a PDF document.");
+                  return;
+                }
+                if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+                setPdfUrl(URL.createObjectURL(file));
+                setPdfName(file.name);
+                setPdfError("");
+                updateProfile({
+                  pdfHistory: [file.name, ...(activeProfile.pdfHistory || []).filter(n => n !== file.name)].slice(0, 10)
+                });
+              }} />
+          </label>
+          {pdfError && <p style={{ color: "#DC2626" }}>{pdfError}</p>}
+          {pdfName && <p style={{ color: muted }}>{pdfName}</p>}
+        </>
+      )}
+      {pdfUrl && (
+        <div style={{ marginTop: 14 }}>
+          <iframe title="PDF document" src={pdfUrl}
+            style={{ width: "100%", height: "65vh", border: `1px solid ${border}`, borderRadius: 10 }} />
+        </div>
+      )}
+      {(activeProfile.pdfHistory || []).length > 0 && (
+        <>
+          <h3>Recently opened</h3>
+          {(activeProfile.pdfHistory || []).map(name => (
+            <p key={name} style={{ color: muted, fontSize: 13 }}>{name}</p>
+          ))}
+          <p style={{ color: muted, fontSize: 12 }}>
+            Select the file again to reopen it. The app remembers its name, not the PDF file itself.
+          </p>
+        </>
+      )}
+    </>
+  );
+
+  const renderMyLearning = () => {
+    const totalLessons = lessonLibrary.filter(l =>
+      selectedSubjects.length === 0 || selectedSubjects.includes(l.subject)
+    ).length;
+    const completed = activeProfile.completedLessons.length;
+    const results = activeProfile.quizResults;
+    const average = results.length
+      ? Math.round(results.reduce((sum, r) => sum + (r.total ? r.score / r.total * 100 : 0), 0) / results.length)
+      : 0;
+    return (
+      <>
+        {heading("My Learning", "Your personal learning activity and progress.")}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 10 }}>
+          {[
+            ["Subjects", selectedSubjects.length],
+            ["Lessons completed", completed],
+            ["Quizzes taken", results.length],
+            ["Average quiz score", `${average}%`]
+          ].map(([label, value]) => card(
+            <>
+              <p style={{ color: muted, fontSize: 12, margin: 0 }}>{label}</p>
+              <h2 style={{ margin: "7px 0 0", color: accent }}>{value}</h2>
+            </>
+          ))}
+        </div>
+        <div style={{ ...panelStyle(dark), marginTop: 14 }}>
+          <h3>Lesson progress</h3>
+          <div style={{ height: 9, background: border, borderRadius: 9 }}>
+            <div style={{
+              width: `${totalLessons ? Math.min(100, completed / totalLessons * 100) : 0}%`,
+              height: "100%", background: accent, borderRadius: 9
+            }} />
+          </div>
+          <p style={{ color: muted, fontSize: 13 }}>
+            {completed} completed lesson(s) out of {totalLessons} available in the library.
+          </p>
+        </div>
+        <div style={{ ...panelStyle(dark), marginTop: 14 }}>
+          <h3>Selected subjects</h3>
+          {selectedSubjects.length
+            ? selectedSubjects.map(s => <p key={s}>• {s}</p>)
+            : <p style={{ color: muted }}>Choose subjects in Departments to see them here.</p>}
+        </div>
+        <div style={{ ...panelStyle(dark), marginTop: 14 }}>
+          <h3>Recent quiz results</h3>
+          {results.length ? [...results].reverse().slice(0, 10).map((r, i) => (
+            <div key={i} style={{ padding: "9px 0", borderBottom: `1px solid ${border}` }}>
+              <strong>{r.subject}</strong>
+              <p style={{ color: muted, margin: "4px 0 0", fontSize: 13 }}>
+                {r.score}/{r.total} · {r.date}
+              </p>
+            </div>
+          )) : <p style={{ color: muted }}>No quiz results yet.</p>}
+        </div>
+        <div style={{ ...panelStyle(dark), marginTop: 14 }}>
+          <h3>Achievements</h3>
+          <p>{completed >= 1 ? "🏅 First lesson completed" : "📖 Complete a lesson to earn your first achievement."}</p>
+          <p>{results.length >= 1 ? "🎯 First quiz completed" : "✏️ Complete a quiz to earn another achievement."}</p>
+          <p>{flashcards.length >= 5 ? "🧠 Created five flashcards" : "🗂️ Create five flashcards to earn another achievement."}</p>
+        </div>
+      </>
     );
   };
 
-  /* ---------------- MAIN DISPLAY ---------------- */
+  const renderParentReview = () => (
+    <>
+      {heading("Parent Review", "Review the learning activity saved on this device.")}
+      <div style={{ ...panelStyle(dark), marginBottom: 14 }}>
+        <h3>Family overview</h3>
+        <p>Profiles: {profiles.length}</p>
+        <p>Total completed lessons: {profiles.reduce((n, p) => n + p.completedLessons.length, 0)}</p>
+        <p>Total quizzes: {profiles.reduce((n, p) => n + p.quizResults.length, 0)}</p>
+      </div>
+      {profiles.map(profile => {
+        const expanded = reviewId === profile.id;
+        const results = profile.quizResults || [];
+        const average = results.length
+          ? Math.round(results.reduce((sum, r) => sum + (r.total ? r.score / r.total * 100 : 0), 0) / results.length)
+          : 0;
+        return (
+          <div key={profile.id} style={{ ...panelStyle(dark), marginBottom: 12 }}>
+            <button onClick={() => setReviewId(expanded ? "" : profile.id)}
+              style={{ width: "100%", border: 0, background: "transparent", color: text, textAlign: "left", cursor: "pointer" }}>
+              <div style={{ display: "flex", justifyContent: "space-between" }}>
+                <div>
+                  <strong>{profile.name}</strong>
+                  <p style={{ color: muted, margin: "5px 0 0", fontSize: 12 }}>
+                    {profile.schoolLevel} · {profile.selectedClass}
+                  </p>
+                </div>
+                <ChevronDown />
+              </div>
+            </button>
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginTop: 12, fontSize: 13 }}>
+              <span>Lessons: {profile.completedLessons.length}</span>
+              <span>Quizzes: {results.length}</span>
+              <span>Average: {average}%</span>
+            </div>
+            {expanded && (
+              <div style={{ marginTop: 15, borderTop: `1px solid ${border}`, paddingTop: 12 }}>
+                <h4>Subjects by class</h4>
+                {Object.entries(profile.selectedSubjectsByClass || {}).map(([key, list]) => (
+                  <p key={key} style={{ fontSize: 13 }}>
+                    <strong>{key}:</strong> {list.join(", ") || "None"}
+                  </p>
+                ))}
+                <h4>Completed lessons</h4>
+                {profile.completedLessons.length
+                  ? profile.completedLessons.map(x => <p key={x} style={{ fontSize: 13 }}>✓ {x}</p>)
+                  : <p style={{ color: muted }}>No completed lessons.</p>}
+                <h4>Quiz history</h4>
+                {results.length
+                  ? results.map((r, i) => <p key={i} style={{ fontSize: 13 }}>{r.subject}: {r.score}/{r.total} · {r.date}</p>)
+                  : <p style={{ color: muted }}>No quiz history.</p>}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <p style={{ color: muted, fontSize: 12 }}>
+        Parent Review is stored locally on this device. It does not provide a separate online parent account.
+      </p>
+    </>
+  );
+
+  const renderExamCentre = () => (
+    <>
+      {heading("Examination Centre", "Choose an examination to explore practice preparation.")}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 15 }}>
+        {examinations.map(exam => (
+          <button key={exam.name} style={{
+            ...(examName === exam.name ? buttonStyle : secondaryStyle)
+          }} onClick={() => setExamName(exam.name)}>
+            {exam.name}
+          </button>
+        ))}
+      </div>
+      {card(
+        <>
+          <div style={{ textAlign: "center", padding: 12 }}>
+            <GraduationCap size={45} color={accent} />
+            <h2>{examName} Preparation</h2>
+            <p style={{ color: muted }}>
+              Prepare by reviewing your subjects, studying lessons and practising questions.
+            </p>
+          </div>
+          <h3>Recommended steps</h3>
+          <ol style={{ lineHeight: 2 }}>
+            <li>Choose your school subjects in Departments.</li>
+            <li>Study the available Lesson Notes.</li>
+            <li>Practise using Quiz & CBT.</li>
+            <li>Use Flashcards to revise important ideas.</li>
+          </ol>
+          <p style={{ color: muted, fontSize: 12 }}>
+            The current quiz bank contains general practice questions, not official past questions or official examination papers.
+          </p>
+          <button style={buttonStyle} onClick={() => go("Quiz & CBT")}>
+            Open practice quiz <ArrowRight size={16} />
+          </button>
+        </>
+      )}
+    </>
+  );
+
+  const renderPage = () => {
+    switch (page) {
+      case "Dashboard": return renderDashboard();
+      case "Departments": return renderDepartments();
+      case "Lesson Notes": return renderLessons();
+      case "Quiz & CBT": return renderQuiz();
+      case "Flashcards": return renderFlashcards();
+      case "Study Planner": return renderPlanner();
+      case "Spelling Bee": return renderSpelling();
+      case "AI Tutor": return renderTutor();
+      case "PDF Reader": return renderPdf();
+      case "My Learning": return renderMyLearning();
+      case "Parent Review": return renderParentReview();
+      case "Examination Centre": return renderExamCentre();
+      default: return renderDashboard();
+    }
+  };
+
+  if (!activeProfile) return <div style={{ padding: 20 }}>Loading profile...</div>;
 
   return (
-    <main>
-      <header className="topbar">
-        <div
-          className="brand"
-          onClick={() => {
-            if (activeProfile) navigateTo("Dashboard");
-          }}
-          style={{ cursor: "pointer" }}
-        >
-          <div className="brand-icon">S</div>
-          <div>
-            <h2>SMART LEARN</h2>
-            <p>Learn at your pace.</p>
-          </div>
-        </div>
-
-        <div className="header-actions">
-          {activeProfile && (
-            <button
-              className="theme-button"
-              onClick={switchUser}
-              aria-label="Switch user"
-              title="Switch User"
-            >
-              <Users size={19} />
-            </button>
-          )}
-
-          <button
-            className="theme-button"
-            onClick={toggleTheme}
-            aria-label="Toggle theme"
-          >
-            {theme === "light" ? <Moon size={20} /> : <Sun size={20} />}
+    <div style={{
+      minHeight: "100vh", background: bg, color: text,
+      fontFamily: "Arial, sans-serif", transition: "background .2s"
+    }}>
+      <header style={{
+        position: "sticky", top: 0, zIndex: 10,
+        background: dark ? "#111D2E" : "#FFFFFF",
+        borderBottom: `1px solid ${border}`,
+        padding: "11px 15px",
+        display: "flex", alignItems: "center",
+        justifyContent: "space-between", gap: 10
+      }}>
+        <button onClick={() => go("Dashboard")}
+          style={{ border: 0, background: "transparent", color: text, textAlign: "left", cursor: "pointer" }}>
+          <strong style={{ color: accent, letterSpacing: 1 }}>SMART LEARN</strong>
+          <div style={{ fontSize: 10, color: muted }}>Learn at your pace.</div>
+        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+          <button style={secondaryStyle} onClick={() => setProfileMenu(v => !v)}>
+            <UserRound size={16} />
+            <span style={{ maxWidth: 75, overflow: "hidden", textOverflow: "ellipsis" }}>
+              {activeProfile.name}
+            </span>
+            <ChevronDown size={14} />
           </button>
-
-          {activeProfile && (
-            <button
-              className="menu-button"
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Toggle menu"
-            >
-              {menuOpen ? <X size={22} /> : <Menu size={22} />}
-            </button>
-          )}
+          <button style={secondaryStyle} aria-label="Toggle theme"
+            onClick={() => setTheme(dark ? "light" : "dark")}>
+            {dark ? <Sun size={17} /> : <Moon size={17} />}
+          </button>
+          <button style={secondaryStyle} aria-label="Open menu"
+            onClick={() => setMenuOpen(v => !v)}>
+            {menuOpen ? <X size={18} /> : <Menu size={18} />}
+          </button>
         </div>
       </header>
 
-      {menuOpen && activeProfile && (
-        <nav className="mobile-menu">
-          <a href="#" onClick={event => {
-            event.preventDefault();
-            navigateTo("Dashboard");
-          }}>
-            Dashboard
-          </a>
-
-          {learningModules.map(module => (
-            <a
-              href="#"
-              key={module.title}
-              onClick={event => {
-                event.preventDefault();
-                navigateTo(module.title as Page);
-              }}
-            >
-              {module.title}
-            </a>
+      {profileMenu && (
+        <div style={{
+          position: "sticky", top: 61, zIndex: 9,
+          background: dark ? "#162235" : "#FFFFFF",
+          borderBottom: `1px solid ${border}`, padding: 15
+        }}>
+          <strong>Switch profile</strong>
+          {profiles.map(profile => (
+            <button key={profile.id} onClick={() => {
+              setActiveProfileId(profile.id);
+              setProfileMenu(false);
+              go("Dashboard");
+            }} style={{
+              ...secondaryStyle, width: "100%", justifyContent: "flex-start",
+              marginTop: 8,
+              borderColor: profile.id === activeProfile.id ? accent : border
+            }}>
+              <UserRound size={16} /> {profile.name}
+              {profile.id === activeProfile.id && <CheckCircle2 size={16} />}
+            </button>
           ))}
+          <button style={{ ...buttonStyle, width: "100%", marginTop: 10 }}
+            onClick={() => { setShowAddProfile(true); setProfileMenu(false); }}>
+            <Plus size={16} /> Add profile
+          </button>
+          {showAddProfile && (
+            <div style={{ marginTop: 12 }}>
+              <input style={inputStyle} placeholder="Enter student's name"
+                value={newName} onChange={e => setNewName(e.target.value)} />
+              <button style={{ ...buttonStyle, marginTop: 8 }}
+                disabled={!newName.trim()}
+                onClick={() => {
+                  const profile = newProfile(newName.trim());
+                  setProfiles(old => [...old, profile]);
+                  setActiveProfileId(profile.id);
+                  setNewName("");
+                  setShowAddProfile(false);
+                  go("Dashboard");
+                }}>Create profile</button>
+              <button style={{ ...secondaryStyle, margin: "8px 0 0 8px" }}
+                onClick={() => setShowAddProfile(false)}>Cancel</button>
+            </div>
+          )}
+        </div>
+      )}
 
-          <a href="#" onClick={event => {
-            event.preventDefault();
-            navigateTo("Parent Review");
-          }}>
-            Parent Review
-          </a>
-
-          <a href="#" onClick={event => {
-            event.preventDefault();
-            switchUser();
-          }}>
-            Switch User
-          </a>
-
-          <a
-            href="#"
-            onClick={event => {
-              event.preventDefault();
-              navigateTo("Dashboard");
-              setTimeout(() => {
-                document.getElementById("examinations")?.scrollIntoView({
-                  behavior: "smooth"
-                });
-              }, 100);
-            }}
-          >
-            Examination Centre
-          </a>
+      {menuOpen && (
+        <nav style={{
+          position: "sticky", top: 61, zIndex: 9,
+          background: dark ? "#162235" : "#FFFFFF",
+          borderBottom: `1px solid ${border}`, padding: 12,
+          display: "grid", gridTemplateColumns: "repeat(2,minmax(0,1fr))", gap: 8
+        }}>
+          {(["Dashboard", ...learningModules.map(m => m.title), "Parent Review", "Examination Centre"] as Page[]).map(item => (
+            <button key={item} onClick={() => go(item)}
+              style={{
+                ...secondaryStyle, justifyContent: "flex-start",
+                borderColor: page === item ? accent : border
+              }}>{item}</button>
+          ))}
         </nav>
       )}
 
-      {!activeProfile ? (
-        renderProfileSelection()
-      ) : (
-        <>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            flexWrap: "wrap",
-            padding: "12px 5%",
-            borderBottom: "1px solid var(--border, #dbe2ea)"
-          }}>
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "9px"
-            }}>
-              <UserRound size={18} />
-              <span style={{ fontSize: "13px" }}>
-                Learning as <strong>{activeProfile.name}</strong>
-              </span>
-            </div>
-
-            <button
-              onClick={switchUser}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "7px",
-                border: "1px solid var(--border, #dbe2ea)",
-                background: "var(--card-bg, #ffffff)",
-                color: "var(--text-color, inherit)",
-                borderRadius: "9px",
-                padding: "9px 12px",
-                fontWeight: 700,
-                cursor: "pointer"
-              }}
-            >
-              <LogOut size={16} />
-              Switch User
+      <main style={{
+        maxWidth: 850, margin: "0 auto",
+        padding: "20px 14px 35px"
+      }}>
+        {page !== "Dashboard" && (
+          <div style={{ display: "flex", gap: 8, marginBottom: 18 }}>
+            <button style={secondaryStyle} onClick={() => go("Dashboard")}>
+              <ArrowLeft size={16} /> Back
+            </button>
+            <button style={secondaryStyle} onClick={() => go("Dashboard")}>
+              <Home size={16} /> Home
             </button>
           </div>
+        )}
+        {renderPage()}
+      </main>
 
-          {activePage === "Dashboard" ? (
-            <>
-              <section className="welcome">
-                <span className="eyebrow">WELCOME TO SMART LEARN</span>
-
-                <h1>
-                  Learn at your <span>pace.</span>
-                </h1>
-
-                <p>
-                  Welcome, {activeProfile.name}. Your learning journey starts here.
-                </p>
-
-                <a
-                  className="start-button"
-                  href="#dashboard"
-                  onClick={event => {
-                    event.preventDefault();
-                    document.getElementById("dashboard")?.scrollIntoView({
-                      behavior: "smooth"
-                    });
-                  }}
-                >
-                  Start Learning <ArrowRight size={17} />
-                </a>
-              </section>
-
-              <section className="dashboard" id="dashboard">
-                <h2>Your Learning Dashboard</h2>
-
-                <p className="section-description">
-                  Everything you need to make learning easier.
-                </p>
-
-                <div className="feature-grid" id="learning">
-                  {learningModules.map(module => {
-                    const Icon = module.icon;
-
-                    return (
-                      <article
-                        className="feature-card"
-                        key={module.title}
-                        onClick={() => navigateTo(module.title as Page)}
-                        style={{ cursor: "pointer" }}
-                      >
-                        <div className="feature-icon">
-                          <Icon size={24} strokeWidth={1.9} />
-                        </div>
-
-                        <h3>{module.title}</h3>
-                        <p>{module.description}</p>
-                      </article>
-                    );
-                  })}
-                </div>
-
-                <div
-                  className="feature-card"
-                  onClick={() => navigateTo("Parent Review")}
-                  style={{
-                    marginTop: "22px",
-                    cursor: "pointer"
-                  }}
-                >
-                  <div className="feature-icon">
-                    <Users size={25} />
-                  </div>
-
-                  <h3>Parent Review</h3>
-                  <p>Review learning profiles and their recorded progress.</p>
-
-                  <span style={{
-                    color: "var(--accent, #2563eb)",
-                    fontSize: "13px",
-                    fontWeight: 700
-                  }}>
-                    Open Parent Review <ArrowRight size={14} />
-                  </span>
-                </div>
-              </section>
-
-              <section
-                className="dashboard examination-section"
-                id="examinations"
-              >
-                <h2>Examination Centre</h2>
-
-                <p className="section-description">
-                  Prepare for your examinations with practice and revision.
-                </p>
-
-                <div className="feature-grid">
-                  {examinations.map(exam => (
-                    <article
-                      className="feature-card exam-card"
-                      key={exam.title}
-                    >
-                      <div className="exam-logo">
-                        {exam.image ? (
-                          <img
-                            src={exam.image}
-                            alt={`${exam.title} official logo`}
-                            className="exam-logo-image"
-                            loading="lazy"
-                            onError={event => {
-                              event.currentTarget.style.display = "none";
-                            }}
-                          />
-                        ) : (
-                          <div className="gce-text-logo">
-                            <GraduationCap size={32} />
-                            <strong>GCE</strong>
-                          </div>
-                        )}
-                      </div>
-
-                      <h3>{exam.title}</h3>
-                      <p>{exam.description}</p>
-                    </article>
-                  ))}
-                </div>
-              </section>
-
-              <section className="closing">
-                <h2>Keep learning. Keep growing.</h2>
-                <p>SMART LEARN • Education for everyone</p>
-              </section>
-            </>
-          ) : (
-            <>
-              <div style={{
-                padding: "20px 5%",
-                maxWidth: "1100px",
-                margin: "0 auto"
-              }}>
-                <button
-                  onClick={() => navigateTo("Dashboard")}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    padding: "11px 16px",
-                    borderRadius: "10px",
-                    border: "1px solid var(--border, #dbe2ea)",
-                    background: "var(--card-bg, #ffffff)",
-                    color: "var(--text-color, inherit)",
-                    fontWeight: 700,
-                    cursor: "pointer"
-                  }}
-                >
-                  <ArrowLeft size={18} />
-                  Back to Dashboard
-                </button>
-
-                <button
-                  onClick={() => navigateTo("Dashboard")}
-                  aria-label="Home"
-                  style={{
-                    float: "right",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "7px",
-                    padding: "11px 14px",
-                    borderRadius: "10px",
-                    border: "1px solid var(--border, #dbe2ea)",
-                    background: "var(--card-bg, #ffffff)",
-                    color: "var(--text-color, inherit)",
-                    fontWeight: 700,
-                    cursor: "pointer"
-                  }}
-                >
-                  <Home size={17} />
-                  Home
-                </button>
-              </div>
-
-              {activePage === "Departments"
-                ? renderDepartments()
-                : activePage === "Parent Review"
-                  ? renderParentReview()
-                  : activePage === "Lesson Notes"
-                    ? renderLessonNotes()
-                    : renderModulePage()}
-            </>
-          )}
-        </>
-      )}
-
-      <footer>
-        SMART LEARN © 2026
+      <footer style={{
+        textAlign: "center", padding: 20,
+        borderTop: `1px solid ${border}`,
+        color: muted, fontSize: 12
+      }}>
+        SMART LEARN • Education for everyone
       </footer>
-    </main>
+    </div>
   );
 }
-
-export default App;
