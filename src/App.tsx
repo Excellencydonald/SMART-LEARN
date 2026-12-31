@@ -1091,28 +1091,90 @@ export default function App() {
   const tutorMessages = activeProfile.tutorMessages || [];
 
   const askTutor = async () => {
-    if (!tutorQuestion.trim() || tutorLoading) return;
-    const question = tutorQuestion.trim();
-    const subject = tutorSubject || selectedSubjects[0] || "General";
-    const updatedMessages: TutorMessage[] = [
-      ...tutorMessages,
-      { role: "user", content: question }
-    ];
-    updateProfile({ tutorMessages: updatedMessages.slice(-30) });
-    setTutorQuestion("");
-    setTutorLoading(true);
-    setTutorError("");
-    try {
-      const response = await fetch(AI_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          question,
-          subject,
-          schoolLevel: activeProfile.schoolLevel,
-          className: activeProfile.selectedClass
-        })
-      });
+  if (!tutorQuestion.trim() || tutorLoading) return;
+
+  const question = tutorQuestion.trim();
+  const subject = tutorSubject || selectedSubjects[0] || "General";
+
+  const updatedMessages: TutorMessage[] = [
+    ...tutorMessages,
+    { role: "user", content: question }
+  ];
+
+  updateProfile({ tutorMessages: updatedMessages.slice(-30) });
+  setTutorQuestion("");
+  setTutorLoading(true);
+  setTutorError("");
+
+  try {
+    const response = await fetch(AI_ENDPOINT, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "openai",
+        messages: [
+          {
+            role: "system",
+            content: `You are SMART LEARN AI Tutor.
+Teach clearly and patiently.
+Subject: ${subject}.
+School level: ${activeProfile.schoolLevel}.
+Class: ${activeProfile.selectedClass}.
+Use simple explanations, examples and step-by-step teaching.
+Help the student understand, not just memorize.
+Keep responses appropriate for school students.`
+          },
+          ...updatedMessages.slice(-10).map(message => ({
+            role: message.role,
+            content: message.content
+          }))
+        ],
+        temperature: 0.4,
+        max_tokens: 1000
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      const errorMessage =
+        data?.error?.message ||
+        data?.error ||
+        data?.message ||
+        `Request failed (${response.status})`;
+
+      throw new Error(
+        typeof errorMessage === "string"
+          ? errorMessage
+          : JSON.stringify(errorMessage)
+      );
+    }
+
+    const answer = data?.choices?.[0]?.message?.content;
+
+    if (!answer || typeof answer !== "string") {
+      throw new Error("The AI service returned no answer. Please try again.");
+    }
+
+    updateProfile({
+      tutorMessages: [
+        ...updatedMessages,
+        { role: "assistant", content: answer }
+      ].slice(-30)
+    });
+
+  } catch (error) {
+    setTutorError(
+      error instanceof Error
+        ? error.message
+        : "Unable to reach the AI Tutor. Please try again."
+    );
+  } finally {
+    setTutorLoading(false);
+  }
+};
       const data = await response.json();
       if (!response.ok) {
         throw new Error(data.error || data.message || `Request failed (${response.status})`);
