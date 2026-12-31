@@ -1175,25 +1175,7 @@ Keep responses appropriate for school students.`
     setTutorLoading(false);
   }
 };
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || data.message || `Request failed (${response.status})`);
-      }
-      if (!data.answer || typeof data.answer !== "string") {
-        throw new Error("The AI service returned no answer. Please try again.");
-      }
-      updateProfile({
-        tutorMessages: [
-          ...updatedMessages,
-          { role: "assistant", content: data.answer }
-        ].slice(-30)
-      });
-    } catch (error) {
-      setTutorError(error instanceof Error ? error.message : "Unable to reach the AI Tutor.");
-    } finally {
-      setTutorLoading(false);
-    }
-  };
+      
 
   const renderTutor = () => (
     <>
