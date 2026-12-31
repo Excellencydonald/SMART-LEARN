@@ -84,8 +84,7 @@ const LEGACY_SUBJECTS_KEY = "sl-subject-selections";
 const THEME_KEY = "sl-theme";
 
 const AI_ENDPOINT =
-  "https://smart-learn-ai.darasimidonald28-7ba.workers.dev/api/tutor";
-
+  "https://text.pollinations.ai/openai";
 const classes: Record<SchoolLevel, string[]> = {
   Primary: ["Primary 1", "Primary 2", "Primary 3", "Primary 4", "Primary 5", "Primary 6"],
   JSS: ["JSS 1", "JSS 2", "JSS 3"],
